@@ -17,14 +17,11 @@ export const useManageRideStore = create((set, get) => ({
     isLoading: false,
 
     fetchRides: async () => {
-        const { rides } = get();
-        if (rides.length > 0) return; // لا تجلب إذا كانت موجودة
-        console.log("erg")
         set({ isLoading: true });
 
         const { data: ridesData } = await supabase
             .from('rides')
-            .select('id, date, time, route_type, buses(name)');
+            .select('id, date, time, route_type, bus_id, buses(name)');
 
         const ridesWithStudents = await Promise.all(
             (ridesData || []).map(async (ride) => {
@@ -47,7 +44,7 @@ export const useManageRideStore = create((set, get) => ({
     },
     // ✅ دالة حذف الطالب من الرحلة
     // handleRemoveStudent: async (student) => {
-        
+
     //     const { selectedRide, fetchRides, setSelectedRide } = get();
     //     const { user } = useUserStore.getState();
 

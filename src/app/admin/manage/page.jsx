@@ -6,12 +6,14 @@ import toast from 'react-hot-toast';
 import 'dayjs/locale/ar';
 import {
     Download, CalendarDays, Route, ListTree, X, PlusSquare, UserPlus, Plus,
-    Clock10Icon, BusFront, Users, User, Trash2, Repeat, XCircle, MoveRight
+    Clock10Icon, BusFront, Users, User, Trash2, Repeat, XCircle, MoveRight,
+    Edit, Save, X as CloseIcon, Pencil
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useLoadingStore } from '@/store/loadingStore';
 import { useUserStore } from '@/store/userStore';
 import { useManageRideStore } from '@/store/useManageRides';
+import { useAdminPublicStore } from '@/store/adminPublicStore';
 import Swal from 'sweetalert2';
 
 dayjs.locale('ar');
@@ -26,17 +28,24 @@ export default function RidesManagement() {
         fetchRides,
         rides
     } = useManageRideStore();
+
+    const { buses, fetchBuses } = useAdminPublicStore();
+
     const [selectedRide, setSelectedRide] = useState(null);
     const [studentToMove, setStudentToMove] = useState(null);
     const [availableRides, setAvailableRides] = useState([]);
     const [showAddModal, setShowAddModal] = useState(false);
     const [availableStudents, setAvailableStudents] = useState([]);
+    const [editingRide, setEditingRide] = useState(null);
+    const [editForm, setEditForm] = useState({ time: '', bus_id: '' });
     const { setLoading } = useLoadingStore();
     const { user } = useUserStore();
 
     useEffect(() => {
         fetchRides();
+        fetchBuses();
     }, []);
+
     const filteredRides = rides.filter(
         (ride) => ride.date === date && ride.route_type === routeType
     );
@@ -134,7 +143,6 @@ export default function RidesManagement() {
         }
     };
 
-
     const fetchAddableStudents = async () => {
         if (!selectedRide) return;
 
@@ -169,7 +177,6 @@ export default function RidesManagement() {
         }
     };
 
-
     const fetchAvailableRides = async () => {
         const { data: availableRides } = await supabase
             .from('rides')
@@ -195,16 +202,12 @@ export default function RidesManagement() {
             .from('ride_students')
             .insert({ ride_id: toRideId, student_id: studentToMove.student_id });
 
-
         setLoading(false);
         toast.success('✅ تم نقل الطالب بنجاح');
         fetchRides();
         setSelectedRide(null);
         setStudentToMove(null); // ← يغلق نافذة النقل بعد نجاح النقل
     };
-
-
-
 
     const handleAddStudentToRide = async (studentId, shouldCharge = false) => {
         setLoading(true);
@@ -275,7 +278,6 @@ export default function RidesManagement() {
         }
     };
 
-
     const exportExcel = (ride) => {
         const rideInfoRow = [
             `نوع الرحلة: ${ride.route_type === 'go' ? 'ذهاب' : 'عودة'}`,
@@ -299,6 +301,91 @@ export default function RidesManagement() {
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'الرحلة');
         XLSX.writeFile(workbook, `ride-${ride.route_type}-${ride.date}.xlsx`);
+    };
+
+    // Delete ride function
+    const handleDeleteRide = async (ride) => {
+        // Check if ride has students
+        if (ride.ride_students.length > 0) {
+            toast.error('❌ لا يمكن حذف الرحلة لأنها تحتوي على طلاب');
+            return;
+        }
+
+        const result = await Swal.fire({
+            title: 'تأكيد الحذف',
+            text: 'هل أنت متأكد من حذف هذه الرحلة؟',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'نعم، احذف',
+            cancelButtonText: 'إلغاء'
+        });
+
+        if (!result.isConfirmed) return;
+
+        setLoading(true);
+        try {
+            const { error } = await supabase
+                .from('rides')
+                .delete()
+                .eq('id', ride.id);
+
+            if (error) {
+                console.error('Delete error:', error);
+                // Check if it's an RLS policy error
+                if (error.message && error.message.includes('violates row-level security policy')) {
+                    toast.error('❌ لا يمكن حذف الرحلة بسبب سياسة الأمان');
+                } else {
+                    toast.error('❌ فشل في حذف الرحلة: ' + error.message);
+                }
+            } else {
+                toast.success('✅ تم حذف الرحلة بنجاح');
+                fetchRides();
+            }
+        } catch (err) {
+            console.error('Unexpected error:', err);
+            toast.error('❌ فشل غير متوقع في حذف الرحلة');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Start editing ride
+    const startEditingRide = (ride) => {
+        setEditingRide(ride);
+        setEditForm({
+            time: ride.time,
+            bus_id: ride.bus_id
+        });
+    };
+
+    // Save edited ride
+    const saveEditedRide = async () => {
+        if (!editForm.time || !editForm.bus_id) {
+            toast.error('❌ يرجى تعبئة جميع الحقول');
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const { error } = await supabase
+                .from('rides')
+                .update({
+                    time: editForm.time,
+                    bus_id: editForm.bus_id
+                })
+                .eq('id', editingRide.id);
+
+            if (error) throw error;
+
+            toast.success('✅ تم تحديث الرحلة بنجاح');
+            setEditingRide(null);
+            fetchRides();
+        } catch (err) {
+            console.error(err);
+            toast.error('❌ فشل في تحديث الرحلة');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -334,7 +421,6 @@ export default function RidesManagement() {
                 </div>
             </div>
 
-
             {rides.length === 0 ? (
                 <p className="text-center text-gray-500 mt-6">لا توجد رحلات في هذا اليوم</p>
             ) : (
@@ -343,8 +429,40 @@ export default function RidesManagement() {
                         <div
                             key={ride.id}
                             onClick={() => setSelectedRide(ride)}
-                            className="bg-white border border-orange-400 rounded-xl p-4 shadow hover:bg-orange-50 cursor-pointer transition space-y-2"
+                            className="bg-white border border-orange-400 rounded-xl p-4 shadow hover:bg-orange-50 cursor-pointer transition space-y-2 relative"
                         >
+                            {/* Edit and Delete buttons */}
+                            <div className="absolute top-2 left-2 flex gap-1">
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        startEditingRide(ride);
+                                    }}
+                                    className="p-1 bg-blue-100 text-blue-600 rounded hover:bg-blue-200"
+                                    title="تعديل الرحلة"
+                                >
+                                    <Pencil size={16} />
+                                </button>
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteRide(ride);
+                                    }}
+                                    className={`p-1 rounded ${ride.ride_students.length > 0
+                                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                            : 'bg-red-100 text-red-600 hover:bg-red-200'
+                                        }`}
+                                    title={
+                                        ride.ride_students.length > 0
+                                            ? 'لا يمكن حذف الرحلة لأنها تحتوي على طلاب'
+                                            : 'حذف الرحلة'
+                                    }
+                                    disabled={ride.ride_students.length > 0}
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+
                             <div className="flex items-center gap-2 text-sm text-blue-700">
                                 <CalendarDays size={16} /> <span>التاريخ: {ride.date}</span>
                             </div>
@@ -362,6 +480,66 @@ export default function RidesManagement() {
                 </div>
             )}
 
+            {/* Edit Ride Modal */}
+            {editingRide && (
+                <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-50">
+                    <div className="bg-white rounded-xl w-full max-w-md p-6 relative text-right border-2 border-blue-300 shadow-lg">
+                        <button
+                            className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition"
+                            onClick={() => setEditingRide(null)}
+                        >
+                            <CloseIcon size={22} />
+                        </button>
+
+                        <h2 className="text-xl font-bold text-blue-700 mb-4 flex items-center gap-2">
+                            <Edit size={20} /> تعديل الرحلة
+                        </h2>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">الساعة</label>
+                                <input
+                                    type="time"
+                                    value={editForm.time}
+                                    onChange={(e) => setEditForm({ ...editForm, time: e.target.value })}
+                                    className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">الباص</label>
+                                <select
+                                    value={editForm.bus_id || ''}
+                                    onChange={(e) => setEditForm({ ...editForm, bus_id: e.target.value })}
+                                    className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                    <option value="">اختر باص</option>
+                                    {buses.map((bus) => (
+                                        <option key={bus.id} value={bus.id}>
+                                            {bus.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4">
+                                <button
+                                    onClick={() => setEditingRide(null)}
+                                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
+                                >
+                                    إلغاء
+                                </button>
+                                <button
+                                    onClick={saveEditedRide}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                                >
+                                    <Save size={16} /> حفظ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {selectedRide && (
                 <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-50">
@@ -435,7 +613,6 @@ export default function RidesManagement() {
                                 })}
                             </ol>
                         </div>
-
 
                         {/* الأزرار */}
                         <div className="mt-6 flex flex-col sm:flex-row sm:justify-between gap-3">
@@ -543,8 +720,6 @@ export default function RidesManagement() {
                     </div>
                 </div>
             )}
-
-
         </div>
     );
 }
