@@ -1,0 +1,95 @@
+import { badRequest, dateValue } from './data.mjs';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FINANCIAL = new Set(['create-go', 'create-return', 'add-student', 'remove-student', 'transfer-student', 'adjust-wallet', 'delete-ride', 'update-ride']);
+
+function text(value, max = 200) {
+    if (typeof value !== 'string' || !value.trim() || value.length > max) throw badRequest('قيمة نصية غير صالحة');
+    return value.trim();
+}
+
+export async function executeAction(db, user, { action, payload: p, key }) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
+    const admin = user.role === 'admin';
+
+    if (FINANCIAL.has(action)) {
+        if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+        if (action === 'adjust-wallet' && (!UUID.test(p.student_id || '') || typeof p.amount !== 'number' || !Number.isFinite(p.amount) || p.amount === 0 || Math.abs(p.amount) > 1000000000 || (p.description !== undefined && (typeof p.description !== 'string' || p.description.length > 500)))) throw badRequest('بيانات العملية المالية غير صحيحة. راجع الطالب والمبلغ والوصف.');
+        if (!UUID.test(key || '')) throw badRequest('معرّف العملية غير صالح');
+        const { data, error } = await db.rpc('uniride_admin_action_v1', { p_action: action, p_payload: p, p_key: key });
+        if (error) {
+            if (['PGRST202', '42883'].includes(error.code)) throw Object.assign(new Error('يلزم تثبيت ترقية العمليات الآمنة قبل تنفيذ هذه العملية.'), { status: 503, expose: true, code: 'FINANCIAL_SETUP_REQUIRED' });
+            if (error.code === 'P0001') throw Object.assign(new Error(error.message), { status: 409 });
+            if (error.code === '23505') throw Object.assign(new Error('يوجد سجل مطابق مسبقًا؛ حدّث البيانات قبل إعادة المحاولة.'), { status: 409 });
+            throw error;
+        }
+        return { data };
+    }
+
+    let query;
+    if (action === 'request-create') {
+        if (user.role !== 'student' || !UUID.test(p.group_id || '') || !Array.isArray(p.dates) || !p.dates.length || p.dates.length > 7) throw badRequest('طلب الحجز غير صالح');
+        const dates = [...new Set(p.dates.map(d => dateValue(d, true)))].sort();
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (dates.some(d => d <= today) || Date.parse(dates.at(-1)) - Date.parse(dates[0]) > 6 * 86400000) throw badRequest('اختر أيامًا قادمة ضمن أسبوع واحد');
+        query = db.from('ride_requests').insert(dates.map(date => ({ student_id: user.id, date, group_id: p.group_id }))).select('id');
+    } else if (action === 'timings-save') {
+        if (user.role !== 'student' || !Array.isArray(p.timings) || !p.timings.length || p.timings.length > 7) throw badRequest('التوقيتات غير صالحة');
+        const time = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+        if (p.timings.some(t => !UUID.test(t.request_id || '') || !time.test(t.go_time) || !time.test(t.return_time))) throw badRequest('التوقيتات غير صالحة');
+        const ids = [...new Set(p.timings.map(t => t.request_id))];
+        const { data: own, error: ownError } = await db.from('ride_requests').select('id').in('id', ids).eq('student_id', user.id).eq('status', 'approved');
+        if (ownError) throw ownError;
+        if (own.length !== ids.length) throw Object.assign(new Error('بعض الطلبات غير متاحة للتعديل'), { status: 403 });
+        query = db.from('ride_request_timings').upsert(p.timings.map(t => ({ request_id: t.request_id, go_time: t.go_time, return_time: t.return_time })), { onConflict: 'request_id' }).select('request_id');
+    } else if (action === 'confirm-return') {
+        const date = dateValue(p.date, true);
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (user.role !== 'student' || date !== today) throw badRequest('تأكيد العودة متاح لليوم فقط');
+        const { data: existing, error: checkError } = await db.from('return_candidates').select('id').eq('student_id', user.id).eq('date', date).limit(1);
+        if (checkError) throw checkError;
+        if (existing.length) return { data: existing };
+        query = db.from('return_candidates').insert({ student_id: user.id, date }).select('id');
+    } else if (action === 'request-status') {
+        if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+        if (!UUID.test(p.group_id || '') || !['approved', 'rejected'].includes(p.status)) throw badRequest('حالة الطلب غير صالحة');
+        if (!UUID.test(p.student_id || '')) throw badRequest('تعذّر تحديد صاحب الطلب. حدّث القائمة وحاول مجددًا.');
+        // One conditional UPDATE: only this student's pending days may change.
+        query = db.from('ride_requests').update({ status: p.status }).eq('group_id', p.group_id).eq('student_id', p.student_id).eq('status', 'pending').select('id');
+    } else if (action === 'profile-update') {
+        const allowed = ['full_name', 'gender', 'phone', 'university_id', 'location_id'];
+        if (Object.keys(p).some(k => !allowed.includes(k))) throw badRequest('حقول غير مسموحة');
+        if (!['male', 'female'].includes(p.gender)) throw badRequest('الجنس غير صالح');
+        if (typeof p.phone !== 'string' || p.phone.length > 40) throw badRequest('رقم الهاتف غير صالح');
+        query = db.from('profiles').update({ full_name: text(p.full_name), phone: p.phone.trim(), gender: p.gender, university_id: p.university_id, location_id: p.location_id }).eq('id', user.id).select('id');
+    } else if (action === 'reference-save' || action === 'reference-delete') {
+        if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+        if (!['buses', 'universities', 'locations'].includes(p.table)) throw badRequest('الجدول غير صالح');
+        if (action === 'reference-delete') {
+            // Existing bus FK cascades into trips. Deletion is deliberately
+            // refused here; use deactivation/archive in a separately reviewed change.
+            throw badRequest('حذف البيانات المرجعية غير متاح لحماية السجلات المرتبطة. يمكنك تعديلها.');
+        }
+        const record = { name: text(p.record?.name) };
+        if (p.table === 'buses') {
+            if (!Number.isInteger(Number(p.record.capacity)) || Number(p.record.capacity) < 1 || Number(p.record.capacity) > 1000) throw badRequest('سعة الباص غير صالحة');
+            Object.assign(record, { capacity: Number(p.record.capacity), driver_name: p.record.driver_name ? text(p.record.driver_name) : null });
+        }
+        if (p.table === 'locations') {
+            if (!Number.isFinite(Number(p.record.fare)) || Number(p.record.fare) < 0) throw badRequest('الأجرة غير صالحة');
+            record.fare = Number(p.record.fare);
+        }
+        if (p.table === 'universities') {
+            const days = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+            if (!Array.isArray(p.record.working_days) || !p.record.working_days.length || p.record.working_days.some(d => !days.includes(d))) throw badRequest('أيام الدوام غير صالحة');
+            record.working_days = [...new Set(p.record.working_days)];
+        }
+        query = p.id ? db.from(p.table).update(record).eq('id', p.id).select('id') : db.from(p.table).insert(record).select('id');
+    } else {
+        throw badRequest('العملية غير معروفة');
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    if (action === 'request-status' && !data?.length) throw Object.assign(new Error('لم تعد هناك أيام معلقة لهذا الطلب، أو لا تتوفر صلاحية تعديله. حدّث القائمة.'), { status: 409 });
+    if (!data?.length) throw Object.assign(new Error('لم يتم تعديل أي سجل؛ حدّث البيانات وتحقق من الصلاحيات.'), { status: 409 });
+    return { data };
+}

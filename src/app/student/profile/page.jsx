@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { mutationResult } from '@/lib/mutations';
 import toast from 'react-hot-toast';
 import { Pencil, Mail, UserCircle, University, MapPin, Lock, Phone } from 'lucide-react';
 import Modal from '@/components/Modal';
@@ -41,13 +42,10 @@ export default function StudentProfilePage() {
     }, [user]);
 
     const handleUpdate = async () => {
-        const { error } = await supabase
-            .from('profiles')
-            .update(form)
-            .eq('id', user.id);
+        const { error } = await mutationResult('profile-update', form);
 
         if (error) {
-            toast.error('فشل تحديث البيانات');
+            toast.error(error.message);
         } else {
             toast.success('تم تحديث البيانات');
             setEditOpen(false);

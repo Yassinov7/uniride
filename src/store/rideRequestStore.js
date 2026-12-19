@@ -1,21 +1,2 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-
-export const useRideRequestStore = create(
-    persist(
-        (set) => ({
-            requests: [],
-            loadingreq: false,
-            timingGroup: null,
-            timingData: [],
-
-            setRequests: (data) => set({ requests: data }),
-            setLoadingreq: (value) => set({ loadingreq: value }),
-            setTimingGroup: (groupId) => set({ timingGroup: groupId }),
-            setTimingData: (data) => set({ timingData: data }),
-        }),
-        {
-            name: 'ride-requests',
-        }
-    )
-);
+export const useRideRequestStore = create(set => ({ requests:[],loadingreq:false,timingGroup:null,timingData:[],setRequests:requests=>set({requests}),setLoadingreq:loadingreq=>set({loadingreq}),setTimingGroup:timingGroup=>set({timingGroup}),setTimingData:timingData=>set({timingData}) }));

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { apiData } from '@/lib/api';
+import { mutationResult } from '@/lib/mutations';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
@@ -26,22 +27,16 @@ export default function NextBookingPage() {
     const router = useRouter();
 
     useEffect(() => {
-        if (!user?.id || loaded) return;
+        if (!user?.id) return;
         fetchBooking();
-    }, [user?.id, loaded]);
+    }, [user?.id]);
 
 
     const fetchBooking = async () => {
         setRefreshing(true);
         try {
-            const studentId = user.id;
-
-            const { data, error } = await supabase
-                .from('ride_students')
-                .select(`ride_id(id, date, time, route_type)`)
-                .eq('student_id', studentId);
-
-            if (error) return toast.error('فشل تحميل البيانات');
+            const result = await apiData('my-upcoming', { date: dayjs().format('YYYY-MM-DD') });
+            const data = result.data.map(ride => ({ ride_id: ride }));
 
             const rides = data
                 .filter((r) => r.ride_id?.date && r.ride_id?.time)
@@ -68,53 +63,26 @@ export default function NextBookingPage() {
             setBooking(next);
             setAllBookings(futureRides);
             setLoaded(true); // 🧠 إشارة بعدم الجلب مرة أخرى
-            checkIfAlreadyConfirmed(studentId);
-        } finally {
+            await checkIfAlreadyConfirmed();
+        } catch (error) { toast.error(error.message); } finally {
             setRefreshing(false);
         }
     };
 
-    const checkIfAlreadyConfirmed = async (studentId) => {
+    const checkIfAlreadyConfirmed = async () => {
         const today = dayjs().format('YYYY-MM-DD');
 
-        const { data, error } = await supabase
-            .from('return_candidates')
-            .select('id')
-            .eq('student_id', studentId)
-            .eq('date', today);
-
-        if (!error && data?.length > 0) {
-            setConfirmed(true);
-        }
+        const { data } = await apiData('my-return-confirmation', { date: today });
+        setConfirmed(Boolean(data?.length));
     };
 
     const handleConfirm = async () => {
         const today = dayjs().format('YYYY-MM-DD');
-        const studentId = user.id;
 
-        const { data: existing, error: checkError } = await supabase
-            .from('return_candidates')
-            .select('id')
-            .eq('student_id', studentId)
-            .eq('date', today);
-
-        if (checkError) {
-            toast.error('حدث خطأ أثناء التحقق');
-            return;
-        }
-
-        if (existing?.length > 0) {
-            toast.success('تم تسجيل انتهاء الدوام مسبقًا');
-            setConfirmed(true);
-            return;
-        }
-
-        const { error } = await supabase
-            .from('return_candidates')
-            .insert({ student_id: studentId, date: today });
+        const { error } = await mutationResult('confirm-return', { date: today });
 
         if (error) {
-            toast.error('حدث خطأ أثناء التأكيد');
+            toast.error(error.message);
         } else {
             toast.success('تم تسجيل انتهاء الدوام ✅');
             setConfirmed(true);
@@ -131,27 +99,7 @@ export default function NextBookingPage() {
             <div className="flex justify-between">
                 <h1 className="text-xl font-bold text-blue-600 text-center">الحجز القادم</h1>
                 <button
-                    onClick={async () => {
-                        setRefreshing(true);
-
-                        // 🧼 إفراغ القيم القديمة
-                        setBooking(null);
-                        setAllBookings([]);
-                        setConfirmed(false);
-                        setLoaded(false); // 🧠 يسمح بإعادة الجلب
-
-                        const toastId = toast.loading('جاري تحديث البيانات...');
-
-                        try {
-                            await fetchBooking();
-                            toast.success('تم تحديث البيانات بنجاح');
-                        } catch {
-                            toast.error('حدث خطأ أثناء التحديث');
-                        } finally {
-                            toast.dismiss(toastId);
-                            setRefreshing(false);
-                        }
-                    }}
+                    onClick={fetchBooking}
                     disabled={refreshing}
                     className={`text-sm flex items-center gap-1 px-3 py-1 rounded ${refreshing
                             ? 'bg-gray-300 text-gray-600 cursor-not-allowed'

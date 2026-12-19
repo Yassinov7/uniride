@@ -1,0 +1,462 @@
+# UniRide data access upgrade — 19 December 2026
+
+## Owner-confirmed hosted installation - 20 December 2026
+
+The owner reports completing all delivered SQL files successfully, including
+the core installer and optional indexes, with all ten post-install verification
+rows returning true. This supersedes earlier statements that the hosted upgrade
+is unapplied. Installation was performed by the owner, not the agent; no separate
+browser verification or live write was performed by the agent after this report.
+
+Catalog/grant verification is now owner-confirmed. End-to-end RPC behavior,
+financial arithmetic, one-time application on retry and rollback on failure
+remain unverified in an actual PostgreSQL execution test. New-app deployment and
+old-client reload status have not been independently established. UI write
+acceptance should use designated fictional records in a separate test environment.
+Earlier sections are historical records of the work at each stage.
+
+## Final manual installer files prepared - 20 December 2026
+
+The owner requested final migration files and execution order. The existing
+installer filename was retained to avoid competing drafts. It now revokes
+TRUNCATE on all eleven application tables from PUBLIC/anon/authenticated,
+preserves authenticated fcm_token updates with the other editable profile fields,
+explicitly revokes updates to id/role/created_at, rejects missing/non-array
+student lists, and notifies PostgREST to reload its schema after commit. It uses
+lock/statement timeouts and refuses reinstalling over an existing RPC or ledger.
+The existing authorized financial operator and business rules remain unchanged.
+
+`supabase/manual/README.md` documents the maintenance/app coordination and order:
+core installer, new read-only verification script, optional existing index file.
+The verifier reports ten catalog/grant checks; all should pass after installation.
+It does not invoke financial operations or prove arithmetic/rollback behavior.
+The guarded disposable PostgreSQL fixture was extended with the live FCM column,
+reference/timing tables, broad starting TRUNCATE grants and assertions for their
+removal and notification token compatibility. That SQL suite remains unexecuted:
+neither psql nor Docker is available locally. No live installation was attempted.
+All 81 existing JavaScript tests passed after these source changes. They are not
+tests of the new SQL installer. Deployment security-version work documented below
+and actual PostgreSQL integration validation remain separate outstanding items.
+
+## Hosted metadata review through Chrome - 20 December 2026
+
+The owner explicitly authorized inspecting the Supabase dashboard, superseding
+the earlier no-browser restriction for this read-only review only. The production
+project was inspected through its existing Chrome tab and SQL Editor. Three
+successful metadata SELECTs inspected columns/defaults/constraints/user triggers,
+policies/grants, owners and existing upgrade objects. One intermediate SELECT
+failed to parse because the editor retained a previous prefix; the full query
+was replaced and verified through UI selection/copy before rerunning. No DDL,
+business-row writes, financial RPCs, permission changes or migrations were run.
+The editor was left with an unsaved read-only metadata query and its results.
+
+Observed evidence:
+
+- All eleven application tables have RLS enabled, not forced. No non-internal
+  triggers are attached to these tables, including wallets and transactions.
+- `wallets.student_id` is the primary key; balance is non-null numeric default 0.
+  Transaction amount is non-null numeric; ID defaults to gen_random_uuid().
+  Transaction student/creator references point to profiles.
+- Rides require date/time/bus/type, allow go/return, and enforce unique bus/date/
+  type. Deleting a bus cascades into rides; deleting a ride cascades into its
+  links. The link primary key is (ride_id, student_id).
+- Requests have pending as default status and no status CHECK excluding assigned.
+  Timings have a request_id primary key and FK to ride_requests. Thus the real
+  inspected columns and constraints match the draft's referenced fields/rules.
+- auth.users has an AFTER INSERT trigger calling public.handle_new_user(). It
+  inserts a student profile and zero-balance wallet, using ON CONFLICT DO NOTHING.
+  That function is SECURITY DEFINER and owned by postgres with BYPASSRLS. The
+  inspected business tables are also owned by postgres with BYPASSRLS.
+- Existing permissive SELECT policies exist on the tables restricted by the
+  draft. In particular wallets and ride links currently have broad true reads;
+  ride/link inserts test authenticated status, not the admin profile role.
+- anon and authenticated effectively have TRUNCATE on all eight tables inspected
+  for access: profiles, rides, ride_students, wallets, wallet_transactions,
+  ride_requests, ride_request_timings and return_candidates. The draft does not
+  revoke it; this is a confirmed excess DB privilege, not proof of an exposed
+  web API that can invoke TRUNCATE.
+- Profile columns have no explicit column ACL overrides. authenticated currently
+  has UPDATE through the table grant. Revoking that grant and restoring only the
+  draft's five fields will remove fcm_token updates. Actual external notification
+  integration usage has not been established; preserve authorized token updates
+  if compatibility is required.
+- The existing designated financial operator still has the admin profile role.
+  uniride_admin_action_v1 and uniride_operation_keys_v1 do not exist yet.
+
+This resolves the prior missing-live-schema/trigger evidence. The draft itself
+has NOT been modified by this inspection: FCM compatibility and excess TRUNCATE
+grants remain to address before rollout. SQL arithmetic/rollback/RLS integration
+tests remain unexecuted; reading metadata does not validate function execution.
+
+## Student request follow-up - 20 December 2026
+
+`/student/request` now provides a Friday-to-Thursday date picker with past/today
+days disabled, selection reset when changing the week, explicit review before
+submission, and a grouped history with creation-date presets/status filters.
+Mixed statuses retain each day's actual state. Invalid history intervals pause
+the query; legacy NULL groups remain read-only. The new form uses the existing
+server mutation endpoints and blocks overlapping clicks. An unconfirmed create
+response prompts history review instead of automatically resending; this is not
+database-backed exactly-once creation or durable cross-reload deduplication.
+
+The timing dialog loads the existing own-approved-days endpoint, now including
+saved timing values through the existing relationship. Saved values (including
+seconds) are preserved; only unsaved days use 07:00/14:00 defaults. Editing uses
+immutable local state, replacing the former function passed to a nonfunctional
+Zustand setter. The dialog supports native modal focus, Escape dismissal, scroll
+containment and save locking. The server still checks ownership and approved
+status before the existing timing upsert. Return-trip functionality stays paused;
+the existing required exit-time field was retained. No SQL migration was changed.
+
+Local validation includes 81 passing JavaScript tests, passing targeted JSX/MJS
+lint, and a passing isolated production build. New
+coverage verifies Friday week boundaries, tomorrow-only choices, midnight-stale
+selections, saved object/array timing relations and own-approved-day reads. These
+are local tests with fictional data, not live PostgreSQL/RLS verification. No
+browser or real booking/timing mutation was submitted by the agent. Manual owner
+checks: create/review a chosen test booking, filter its history, reopen an approved
+day's saved timings, check a mixed request and inspect the mobile dialog.
+
+## Student home follow-up - 20 December 2026
+
+`/student` now uses a dedicated read-only home component. Independent panels load
+the existing own-wallet, upcoming go assignments, and requests created in the
+last 30 calendar days. A failed panel does not hide successful panels. Manual
+refresh has success/partial-failure feedback; superseded requests are aborted,
+and displayed snapshots are scoped to the current account. The request preview
+retains each day's status, including mixed/unknown states, and clearly labels
+its creation-date window rather than claiming a complete historical overview.
+
+The home preserves the existing student rule that today's go assignment remains
+visible until 18:00. Day boundaries and display use Asia/Damascus; the clock ticks
+each minute. Zero, negative, missing and invalid wallet balances remain distinct.
+Return features stay hidden. No API, financial action or SQL migration was changed.
+
+Validation: **77 JavaScript tests passed**, targeted JSX/MJS lint passed, and the
+isolated production build passed. New tests cover Damascus midnight, the 30-day
+window, the 18:00 cutoff, go-only ordering and wallet states. No browser, hosted
+database or real-data operation was performed. Manual owner acceptance is pending:
+compare the displayed trip, latest request and wallet with their detail pages;
+check navigation, refresh, mobile layout and available empty/error states.
+
+## Wallet follow-up - 20 December 2026
+
+`/admin/wallets` now has global balance summary cards, name search and distinct
+positive/negative/zero/missing-wallet filters, desktop rows, mobile cards and
+current-page export. Positive now means strictly above zero; zeros have their own
+filter. Missing wallets are explicitly marked, are never created by reading, and
+cannot be edited. Invalid stored numeric balances fail visibly rather than
+inventing a total. Summary totals remain independent of filtering and paging.
+
+The API publishes a read-only UI capability matching the existing financial
+operator UUID in the SQL draft. This grants no new permission: APIs still verify
+the admin role and SQL must enforce the existing operator restriction. Other
+admins see the directory in read-only mode.
+
+The adjustment dialog separates credit/debit, accepts a positive magnitude,
+shows a clearly labeled estimated balance and requires a review step. It sends
+only a signed delta, student ID and description to the existing RPC via the
+server action API; no browser-computed balance is written. Zero/non-finite/
+over-limit values and invalid descriptions are rejected by the server before RPC.
+Negative balances remain supported. Success uses the RPC-returned balance.
+
+The mutation client now retains its operation key through transport failure and
+malformed financial acknowledgements, releasing it only after a valid response
+for the same account. Same-payload retries reuse the key; a later confirmed new
+operation gets a fresh key. Financial setup failures have a dedicated safe error
+code and friendly message. This does not install or validate the RPC migration.
+Keys still live only in this application session's memory, not across reloads;
+this is not a durable financial operation queue. Indeterminate outcomes prompt
+same-payload retry or checking the transaction history before another operation.
+
+Validation: **74 JavaScript tests passed**, targeted lint passed and the isolated
+production build passed. Tests cover delta direction, negative result balances,
+validation, setup-error propagation, zero versus absent wallets, global totals,
+key reuse after malformed responses, and account switches. They use fictional
+records and an RPC/database test double, not live SQL arithmetic or RLS tests.
+The real wallet summary/list and the opened adjustment dialog were inspected
+read-only through the local Chrome window. The connected extension was absent;
+mobile rendering and the final confirmation flow were not browser-verified.
+No financial transaction, real-data export or SQL migration was submitted.
+
+## Student directory follow-up
+
+`/admin/users` retains its read-only scope and existing paged data API. It now
+has a desktop table, mobile cards, controlled name/university/location/gender
+filters, removable filter chips, and consistent loading/empty/error states.
+Unknown gender is displayed as unspecified. Account IDs remain available behind
+an expandable label with a copy action; phone links preserve display formatting.
+Excel export remains limited to the current page and reports success/failure.
+No student edit/delete/create action was added and no SQL migration is needed.
+
+Validation: all **64 existing tests passed**. Browser checks verified the desktop
+list, mobile cards at 390x844, transition from rows 1–50 to 51–100, no-match search,
+and reset to page one after clearing search. The temporary viewport/tab were
+restored/closed. No database writes, phone calls or real-data exports were made.
+A console warning from the existing root `meta charset` JSX was corrected to
+`charSet`. Targeted lint covers the updated page and root layout.
+
+## Booking request review follow-up
+
+`/admin/requests` now has creation-date presets, name/university/location/gender
+filters, status buttons, grouped cards and a responsive review/confirmation dialog.
+Every day keeps its real status; mixed bookings are explicitly labeled rather
+than collapsed into approved/rejected. Status filtering matches any day, then
+hydrates the full booking for context. Search happens before group pagination.
+Groups are also scoped to the student when reading and updating, so coincident
+group IDs cannot mix students. Legacy NULL groups remain view-only.
+
+Accept/reject uses the existing server action API, verified admin identity and
+caller RLS. One conditional UPDATE changes only the specified student's pending
+days. Assigned/approved/rejected days are preserved, and stale decisions return
+409. The UI confirms the decision and reports the actual returned row count.
+The shared non-RPC action service previously returned a Response that the route
+wrapped inside another JSON response; it now returns plain `{ data }` for the
+route to serialize once. A regression test checks this exact result shape.
+
+Invalid date intervals pause the request hook instead of making invalid queries.
+Export is explicitly limited to completed groups on the current page, with each
+day's status preserved. Unknown statuses are not mislabeled as rejected or
+included in processed export. Pagination is available above and below the list.
+
+Validation: **64 JavaScript tests passed**, including pending-only writes,
+authorization, stale decisions, mixed/legacy/cross-student groups and filtered
+hydration. Targeted lint passed with no warnings/errors; the isolated production
+build passed. Browser review verified a real mixed-status group, the dialog and
+cards at 390x844, and a no-match name search. Search and viewport were restored.
+No real acceptance/rejection, export or database schema changes were executed.
+Write tests used a database test double; hosted RLS/write acceptance is untested.
+This page uses a normal single UPDATE and does not depend on the financial RPC
+migration, which remains unapplied and unverified in real PostgreSQL.
+
+## Application entry and navigation follow-up
+
+Session restoration is now coordinated once at the root. The session endpoint
+validates the bearer token with `auth.getUser()` and reads the caller's profile
+through its own RLS context. Layouts gate content from this shared state; actual
+data/action APIs continue to verify authorization independently on each request.
+The UI gate is not a replacement for API authorization or database policies.
+
+Account switches immediately hide previous protected content and clear the UI
+stores. Stale verification responses cannot restore a former account. Expired
+sessions return to login; transport/server errors show retry instead of forcing
+logout. Verification has a 12-second deadline. Same-account refreshes do not reset
+page stores. Login resumes only a local path belonging to the verified role.
+
+The public start/login screens, role home pages, header, grouped navigation,
+mobile RTL drawer, route loading and global operation indicator were refreshed.
+Return links remain hidden. The global operation timeout now indicates a slow
+request instead of silently claiming that an in-flight operation has finished.
+The explicit logout flow retains the existing Supabase sign-out scope and now
+checks its returned error before announcing success.
+
+Validation: **54 JavaScript tests passed**; this includes behavioral tests for
+guest/signed-in restoration, both roles, expired/forbidden/network responses,
+account changes, sign-out races, retries, deadline and redirect validation.
+Full ESLint with JSX enabled reported zero errors and ten existing warnings in
+other pages. JSX was previously omitted by the generic CLI lint invocation;
+the npm lint command now includes it explicitly. An isolated production build
+in `.next-verify` passed and generated all 27 static pages. The separate build
+directory avoids overwriting the running development server's artifacts.
+
+Browser checks used the existing admin session: the new dashboard rendered,
+desktop navigation highlighted the current page, and the drawer opened from
+the right at 390x844 with its links and logout reachable. Selecting the current
+page closed the drawer without a stuck spinner. The viewport was restored.
+No real login credentials, sign-out, booking, or financial actions were submitted.
+Guest/student browser acceptance remains untested; their coordinator behavior is
+covered by the automated tests above. These UI/session changes require no SQL
+migration and do not validate or apply the pending financial RPC migration.
+
+## Follow-up: legacy parity and isolated test status
+
+The owner requested agent-run tests with fictional records, preserving the old
+business rules. The management, go creation and return creation handlers were
+traced from commit `6c89f19`. The UI still sends the explicit charge/refund options;
+the server forwards them to the transactional RPC without splitting DB writes.
+
+| Legacy rule | SQL regression expectation |
+| --- | --- |
+| Add student, charge unchecked | Assignment/status change only |
+| Add student, charge checked | Subtract current location fare; record one transaction |
+| Remove student, refund unchecked | Remove assignment and restore request/candidate state |
+| Remove student, refund checked | Credit current location fare; record one transaction |
+| Transfer | Change assignment; preserve balance and transaction history |
+| Edit | Update time and bus |
+| Delete | Reject occupied rides; allow empty rides |
+| Go creation | Debit current fare each weekly occurrence; permit negative balances |
+| Return creation | Assign candidates without an automatic second debit |
+
+`npm test`: **34 passed** after adding real server-service contract tests for all
+trip actions and both checkbox choices. These use a fake RPC boundary and verify
+authorization, arguments, retry keys, and error mapping. They do **not** execute
+PL/pgSQL, prove RLS, or verify actual balance arithmetic/rollback.
+
+`tests/ride-actions-parity.sql` now extends the guarded PostgreSQL regression suite
+with these business assertions as the authenticated DB role, retry behavior and
+failed-transfer preservation. The fixtures now use integer location IDs, matching
+the supplied production column output. A NULL-action fall-through was found during
+review and fixed in the migration draft. The PostgreSQL fixture schema is still
+partial: production triggers and unsupplied constraints are not established.
+
+**SQL tests remain unexecuted.** A fresh check found no PostgreSQL/psql, Docker or
+installed PGlite. `npm view @electric-sql/pglite version --fetch-retries=0
+--fetch-timeout=15000` failed with `ENOTFOUND registry.npmjs.org`. No dependency was
+installed and no live database was accessed. The migration remains an unverified
+draft; passing the JavaScript suite is not production migration approval. A
+trip-only rollout artifact has not yet been separated from the broader draft.
+
+## Data protection and current status
+
+All changes are local source files. The agent has not executed SQL, authenticated
+financial requests, data repairs, backfills, deletions, migrations, deployment,
+or pushes against the live project. Existing trips, student assignments, balances
+and transaction history were not changed by this work.
+
+**Do not deploy this revision yet.** Financial actions now require the new RPC.
+Without its migration they fail closed with an explicit 503 response; they do not
+fall back to the old multi-request debit flow. The database migration is prepared
+but has not been executed or integration-tested in PostgreSQL. The existing
+Next.js 15.3.4 dependency also requires a security update before deployment.
+
+## Implemented behavior
+
+| Screen / flow | New data access |
+| --- | --- |
+| Trip management | Server filters by selected date and direction; fetches only those trip links in batches; no historical trip scan or per-trip HTTP fan-out |
+| Go-trip candidates | Only approved requests for the selected day; assignment exclusion uses an inner join filtered by day/direction before fetching |
+| Return-trip candidates | Only unassigned candidates on the chosen day |
+| Bus availability | Server checks selected day/direction; reference lists use deterministic batches |
+| Students | 50 rows per page; server-side name, university, location and gender filtering |
+| Admin wallets | 50 rows per page; server-side search/sign filtering; whole-population totals independent of the page and filters |
+| Admin financial history | 50 rows per page; server-side student-name/description search and date filtering |
+| Student financial history | 50 rows per page, date-filtered, always scoped to the verified user |
+| Student trip history | 50 rows per page, sorted in the database; scoped to the verified user |
+| Upcoming rides | User and start-date filters applied before retrieving assignments |
+| Booking requests | Creation-date interval (default previous 30 days, maximum 93-day difference), status/reference filters, 50 booking groups per page; each selected group's complete set of dates is hydrated |
+| Small reference lists | Loaded only on pages that need them; deterministic batching avoids silent API truncation |
+
+The wallet overview still reads the required profiles/balances on the server to
+calculate exact global totals without introducing a new database aggregate API.
+It sends only the selected page to the browser. It is not a database-side SUM.
+Request-group pagination scans identifiers within the selected creation interval,
+then loads only the selected groups' details. These are deliberate compatibility
+tradeoffs; large future populations may warrant SQL aggregation/keyset pagination.
+
+Historical request groups that contain NULL `group_id` remain visible individually.
+They are not rewritten or automatically assigned replacement IDs. Group actions
+remain disabled for these legacy admin rows because their true group is unknown.
+
+## UX and local state
+
+- Debounced search, cancellation of obsolete paged requests, filter changes reset
+  the page, and explicit loading/error/retry states.
+- Stable ordering with ID tie-breakers; batch readers advance by the actual
+  number of returned rows even when API Max Rows is below the batch size.
+- A paged query fails visibly if API Max Rows is below the 50-row page size.
+- Changing trip day/direction clears stale dialogs and selection. Date-sensitive
+  candidate responses are discarded when their date is no longer selected.
+- Financial/student/booking state is memory-only. Legacy local UI cache keys are
+  cleared, and account changes reset the active stores. Supabase auth storage is
+  retained. A response for a previous account is rejected by the API client.
+- Excel export is explicitly labeled **current page**. It does not silently claim
+  to export all historical results. The export library is loaded on demand.
+- Login no longer attempts to create wallet records as a side effect. A missing
+  wallet is displayed as absent/zero; no financial row is created by reading it.
+- Reference deletion is refused by the new API because an existing bus FK can
+  cascade into trip deletion. Editing and adding reference records remain available.
+
+## Server-side protections
+
+The API uses the caller's bearer token, `auth.getUser()`, and a database profile
+role check. No service-role secret is introduced. Admin endpoints reject students;
+student reads/writes derive identity from the verified caller. Private responses
+use `Cache-Control: private, no-store`. Writes validate origin, JSON and allowed
+fields/actions. Profile role changes cannot be submitted through the profile API.
+
+Create trip, add/remove/transfer student, wallet adjustment, and trip edits/deletes
+call `uniride_admin_action_v1`. Fare calculation and balance arithmetic are in SQL,
+not in browser code. Its transaction includes links, balances, transaction records
+and booking state; a failure rolls the whole operation back. An operation key
+allows retrying an uncertain request without applying it twice. Browser keys are
+retained in memory for the current application session, not across a reload.
+
+The planned migration adds a private idempotency ledger, a narrowly authorized
+SECURITY DEFINER function with a fixed search path, and restrictive policies.
+It denies direct client financial writes, restricts wallet/assignment/return reads,
+limits initial wallet balance to zero, prevents client role changes, and disallows
+client profile deletion. Existing policies are not dropped; restrictive policies
+compose with them. The function must be owned by a trusted table owner/bypass-RLS
+role, as is usual for Supabase SQL Editor's postgres role.
+
+The existing wallet-update policy authorizes one specific account. The RPC keeps
+that same account restriction for any debit, credit or adjustment, in addition to
+requiring the admin role. Other admins can perform nonfinancial trip actions but
+do not gain financial privileges automatically. Changing the financial operator
+is a separate permission decision; no account is promoted or modified here.
+
+The function serializes admin operations using a transaction advisory lock.
+This prioritizes correctness for the current small system over parallel financial
+throughput. It preserves negative balances, the existing go-trip fare model,
+the first approved day plus weekly repeats, and explicit admin refund choices.
+It rejects missing wallets and invalid assignments atomically instead of silently
+skipping selected students. It does not repair historical financial discrepancies.
+
+Legacy transactions have no `ride_id`, so the migration cannot prove the original
+charge for a particular trip. Optional refunds preserve the existing current-fare
+behavior. Historical reconciliation and fare-history linkage require a separate
+reviewed design; no values are inferred or backfilled here.
+
+## Validation
+
+- `npm test`: **20 tests passed**, isolated JavaScript service and real route-handler
+  tests, no live DB. Fixtures cover 1,147 rides, 12,208 links and 22,205 transactions.
+- `npm run lint`: **passed**, ESLint on application source and test source.
+- `npm run build`: **passed**, production compilation and 27 static pages.
+  Deferring Excel reduced the measured first-load JavaScript of management from
+  289 kB in the initial implementation build to 175 kB, students from 261 to
+  147 kB, and wallet overview from 262 to 148 kB. These compare two local builds
+  during this change, not a benchmark of production response times.
+- `tests/postgres-regression.sql`: prepared PostgreSQL integration suite; **not run**.
+  It requires an empty disposable `uniride_test_*` database and refuses other
+  database names/nonempty public schemas. It verifies migration row preservation,
+  one-time debit, rollback after a later student's missing wallet, idempotent wallet
+  adjustment, student read isolation, role escalation rejection, and RPC authorization.
+
+The local machine did not have PostgreSQL, Docker or PGlite installed. Attempting
+to obtain PGlite failed with DNS `ENOTFOUND registry.npmjs.org`; no new dependency
+was installed. This also prevented installing a patched Next.js version. A local
+HTTP smoke request could not connect to the dev listener in the managed environment;
+route handlers were tested directly instead. Authenticated browser/device acceptance
+and hosted PostgREST integration are still outstanding.
+
+## Required review and rollout order
+
+1. Run `supabase/manual/20261219_preflight_readonly.sql` on the live database only
+   if desired. It reads ownership, relevant columns, profile/reference policies,
+   grants and record counts. Save the results; confirm no unreviewed integration
+   needs the privileges being restricted. This script does not write anything.
+2. Update Next.js and its matching ESLint config to a supported patched release,
+   regenerate the lockfile with npm, and rerun the build/tests. The official
+   advisory lists 15.3.9 as a known patched release for the 15.3 line; verify the
+   current supported patch before choosing a version. Do not hand-edit a lockfile.
+   References: https://nextjs.org/blog/security-update-2025-12-11 and
+   https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components
+3. Provision a disposable local PostgreSQL database and run the guarded regression
+   suite with `psql -X -v ON_ERROR_STOP=1 -d uniride_test_local -f tests/postgres-regression.sql`.
+   This command creates/writes only test fixtures in that disposable database.
+4. Review and test the new app against a staging clone, including the actual
+   profile/RLS policies and PostgREST relationships. Do not use production financial
+   actions for testing. Verify a 50-row API page is permitted by Max Rows.
+5. Coordinate the app release with `20261219_safe_admin_actions.sql`. Installing
+   its restrictive policies blocks old browser clients' direct writes immediately.
+   Use a maintenance window and force old clients to reload; do not claim zero
+   downtime. The migration has no top-level writes to existing business tables,
+   but does change schema, privileges and behavior. It has not been applied here.
+6. Optionally review `20261219_read_indexes.sql` for performance. Index creation
+   can briefly block writes; it has lock/statement timeouts and was not applied.
+
+Rollback needs the saved original grants/policies and a coordinated app rollback.
+Do not drop the idempotency ledger or delete business records. There is intentionally
+no blind privilege-restoration script because the original profile grants have
+not been supplied or verified.

@@ -1,205 +1,50 @@
 'use client';
-
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Phone, MessageCircleDashed } from 'lucide-react';
+import { BusFront, Mail, LockKeyhole, Eye, EyeOff, LoaderCircle, ArrowLeft, AlertCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useUserStore } from '@/store/userStore';
+import { loginError, sessionDestination } from '@/lib/session.mjs';
+import { SessionScreen } from '@/components/SessionGate';
+import SupportCard from '@/components/SupportCard';
 import toast from 'react-hot-toast';
 
-
 export default function Login() {
+    const { status, user, sessionError, retrySession } = useUserStore();
     const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-
-    // const handleLogin = async () => {
-    //     setLoading(true);
-    //     const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    //     if (error) {
-    //         toast.error(error.message);
-    //     } else {
-    //         router.replace('/student');
-    //     }
-
-    //     setLoading(false);
-    // };
-    // const handleLogin = async () => {
-    //     setLoading(true);
-    //     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-    //     if (error) {
-    //         toast.error(error.message);
-    //         setLoading(false);
-    //         return;
-    //     }
-
-    //     const userId = data?.user?.id;
-    //     if (!userId) {
-    //         toast.error('تعذر الحصول على معلومات الحساب.');
-    //         setLoading(false);
-    //         return;
-    //     }
-
-    //     const { data: profile, error: profileError } = await supabase
-    //         .from('profiles')
-    //         .select('role')
-    //         .eq('id', userId)
-    //         .single();
-
-    //     if (profileError || !profile) {
-    //         toast.error('حدث خطأ أثناء تحميل البيانات.');
-    //         setLoading(false);
-    //         return;
-    //     }
-
-    //     // ✅ التوجيه بناءً على الدور
-    //     if (profile.role === 'admin') {
-    //         router.replace('/admin');
-    //     } else if (profile.role === 'student') {
-    //         router.replace('/student');
-    //     } else {
-    //         router.replace('/unauthorized');
-    //     }
-
-    //     setLoading(false);
-    // };
-    const handleLogin = async () => {
-        setLoading(true);
-
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-        if (error) {
-            toast.error(error.message);
-            setLoading(false);
-            return;
+    const [error, setError] = useState('');
+    const busy = useRef(false);
+    const entered = useRef(false);
+    useEffect(() => {
+        if (status === 'ready' && user) {
+            if (entered.current) { toast.success('أهلًا بك، تم تسجيل الدخول', { id: 'login-success' }); entered.current = false; }
+            router.replace(sessionDestination(user.role, new URLSearchParams(window.location.search).get('next')));
         }
-
-        const userId = data?.user?.id;
-        if (!userId) {
-            toast.error('تعذر الحصول على معلومات الحساب.');
-            setLoading(false);
-            return;
-        }
-
-        // جلب الدور
-        const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', userId)
-            .single();
-
-        if (profileError || !profile) {
-            toast.error('حدث خطأ أثناء تحميل البيانات.');
-            setLoading(false);
-            return;
-        }
-
-        // ✅ إذا كان الطالب، نتحقق من وجود المحفظة
-        if (profile.role === 'student') {
-            const { data: wallet, error: walletError } = await supabase
-                .from('wallets')
-                .select('id')
-                .eq('student_id', userId)
-                .maybeSingle();
-
-            if (!wallet && !walletError) {
-                const { error: insertError } = await supabase
-                    .from('wallets')
-                    .insert({ student_id: userId, balance: 0 });
-
-                if (insertError) {
-                    toast.error('حدث خطأ أثناء إنشاء المحفظة.');
-                    setLoading(false);
-                    return;
-                }
-            }
-
-            router.replace('/student');
-        } else if (profile.role === 'admin') {
-            router.replace('/admin');
-        } else {
-            router.replace('/unauthorized');
-        }
-
-        setLoading(false);
+    }, [status, user, router]);
+    const login = async event => {
+        event.preventDefault();
+        if (busy.current) return;
+        busy.current = true; setLoading(true); setError('');
+        try {
+            entered.current = true;
+            const { error: failure } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+            if (failure) throw failure;
+            // The root session coordinator performs role verification and routing.
+        } catch (failure) { entered.current = false; setError(loginError(failure)); }
+        finally { busy.current = false; setLoading(false); }
     };
-
-
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-orange-50 p-4">
-            <div className="bg-white bg-opacity-90 rounded-xl shadow-xl w-full max-w-md p-8 space-y-6">
-
-                {/* شعار أو عنوان الموقع */}
-                <div className="flex justify-center">
-                    <h1 className="text-3xl font-bold text-blue-600">UniRide</h1>
-                </div>
-
-                {/* العنوان */}
-                <h2 className="text-xl font-bold text-center text-blue-700">تسجيل الدخول</h2>
-
-                {/* النموذج */}
-                <input
-                    type="email"
-                    placeholder="البريد الإلكتروني"
-                    className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                />
-
-                <input
-                    type="password"
-                    placeholder="كلمة المرور"
-                    className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-400 transition"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                />
-
-                <button
-                    onClick={handleLogin}
-                    disabled={loading}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-3 font-semibold transition"
-                >
-                    {loading ? 'جاري الدخول...' : 'دخول'}
-                </button>
-
-                <div className="flex justify-between text-sm">
-                    {/* <Link href="/register" className="text-orange-500 hover:underline">
-                        إنشاء حساب جديد
-                    </Link> */}
-                    <Link href="/" className="text-gray-500 hover:underline">
-                        العودة للرئيسية
-                    </Link>
-                </div>
-
-                {/* بطاقة التواصل */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg px-5 py-4 mt-6 shadow text-right space-y-3">
-                    <div>
-                        <h2 className="font-bold text-blue-800 text-lg mb-1">📞 تواصل مع المشرف</h2>
-                        <p className="text-sm text-gray-600">
-                            هل تحتاج مساعدة في تسجيل الدخول؟ تواصل معنا الآن بكل سهولة.
-                        </p>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <a
-                            href="tel:+963984872471"
-                            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                        >
-                            <Phone size={18} /> الاتصال
-                        </a>
-                        <a
-                            href={`https://wa.me/963984872471?text=${encodeURIComponent("مرحبًا، أواجه مشكلة في تسجيل الدخول إلى UniRide.")}`}
-                            target="_blank"
-                            className="flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                        >
-                            <MessageCircleDashed size={18} /> واتساب
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    );
+    if (status === 'checking' || status === 'ready') return <SessionScreen redirecting={status === 'ready'} />;
+    return <main className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-blue-50 via-slate-50 to-white px-4 py-10" dir="rtl"><div className="w-full max-w-md space-y-4">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"><Link href="/" className="mb-7 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-blue-600">العودة للبداية<ArrowLeft size={15} /></Link><div className="mb-6"><div className="mb-4 inline-flex rounded-2xl bg-blue-600 p-3 text-white"><BusFront size={28} /></div><p className="text-sm font-bold text-blue-600">UniRide</p><h1 className="mt-2 text-2xl font-bold text-slate-900">أهلًا بعودتك</h1><p className="mt-2 text-sm leading-7 text-slate-500">سجّل الدخول لمتابعة الرحلات وحسابك.</p></div>
+            {(status === 'error' || status === 'forbidden') && <div role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">{sessionError}<button type="button" onClick={retrySession} className="mt-2 block min-h-9 font-semibold underline">إعادة التحقق من الجلسة الحالية</button></div>}
+            <form onSubmit={login} className="space-y-4"><fieldset disabled={loading} className="space-y-4 disabled:opacity-70"><div><label htmlFor="login-email" className="mb-2 block text-sm font-medium text-slate-700">البريد الإلكتروني</label><div className="relative"><Mail size={18} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" /><input id="login-email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" dir="ltr" className="min-h-12 w-full rounded-xl border border-slate-200 py-3 pl-3 pr-10 text-left text-sm outline-none focus:ring-2 focus:ring-blue-500" /></div></div><div><label htmlFor="login-password" className="mb-2 block text-sm font-medium text-slate-700">كلمة المرور</label><div className="relative"><LockKeyhole size={18} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" /><input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} dir="ltr" className="min-h-12 w-full rounded-xl border border-slate-200 px-11 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500" /><button type="button" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)} className="absolute left-0 top-0 rounded-xl p-3.5 text-slate-400 hover:text-slate-700">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
+            {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-700"><AlertCircle size={18} className="mt-1 shrink-0" />{error}</p>}
+            <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700">{loading && <LoaderCircle size={18} className="motion-safe:animate-spin" />}{loading ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}</button></fieldset></form><p className="mt-5 text-center text-xs leading-6 text-slate-400">نسيت كلمة المرور؟ تواصل مع الإدارة لمساعدتك.</p>
+        </div><SupportCard />
+    </div></main>;
 }

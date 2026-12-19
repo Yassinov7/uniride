@@ -1,343 +1,148 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { CalendarDays, Bus, Clock, Repeat, SquareCheckBig } from 'lucide-react';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiData } from '@/lib/api';
+import { mutate } from '@/lib/mutations';
+import { goCandidates, goFareEstimate } from '@/lib/go-ride.mjs';
+import { CalendarDays, BusFront, Clock3, Repeat, SquareCheckBig, Search, RefreshCw, Users, AlertCircle, ChevronRight, ChevronLeft, Check } from 'lucide-react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ar';
 import toast from 'react-hot-toast';
-import { useLoadingStore } from '@/store/loadingStore';
 
-dayjs.locale('ar');
+const control = 'min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50';
 
 export default function CreateGoRidePage() {
-    const [date, setDate] = useState('');
+    const [date, setDate] = useState(() => dayjs().format('YYYY-MM-DD'));
     const [students, setStudents] = useState([]);
     const [selected, setSelected] = useState([]);
     const [buses, setBuses] = useState([]);
     const [busId, setBusId] = useState('');
     const [time, setTime] = useState('07:30');
     const [repeat, setRepeat] = useState(1);
-    const {isLoading, setLoading } = useLoadingStore();
+    const [search, setSearch] = useState('');
+    const [university, setUniversity] = useState('');
+    const [location, setLocation] = useState('');
+    const [gender, setGender] = useState('');
+    const [onlySelected, setOnlySelected] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [creating, setCreating] = useState(false);
+    const submitting = useRef(false);
+    const requestNumber = useRef(0);
 
-    useEffect(() => {
-        fetchBuses();
+    const load = useCallback(async signal => {
+        const request = ++requestNumber.current;
+        setLoading(true); setError('');
+        const results = await Promise.allSettled([
+            apiData('admin-go-candidates', { date }, { signal }),
+            apiData('admin-available-buses', { date, type: 'go' }, { signal }),
+        ]);
+        if (signal?.aborted || request !== requestNumber.current) return null;
+        const failed = results.find(result => result.status === 'rejected');
+        if (failed) {
+            setError(failed.reason.message || 'تعذّر تحميل بيانات الرحلة. حاول مجددًا.');
+            setStudents([]); setBuses([]); setSelected([]); setBusId(''); setLoading(false);
+            return false;
+        }
+        const candidates = goCandidates(results[0].value.data);
+        const availableBuses = results[1].value.data;
+        setStudents(candidates); setBuses(availableBuses);
+        setSelected(current => current.filter(id => candidates.some(student => student.student_id === id)));
+        setBusId(current => availableBuses.some(bus => bus.id === current && !bus.isUnavailable) ? current : '');
+        setLoading(false);
+        return true;
     }, [date]);
 
-    // const fetchBuses = async () => {
-    //     const { data } = await supabase.from('buses').select('*');
-    //     if (data) setBuses(data);
-    // };
-    const fetchBuses = async () => {
-        setLoading(true);
+    useEffect(() => {
+        const controller = new AbortController();
+        setStudents([]); setBuses([]); setSelected([]); setBusId('');
+        setSearch(''); setUniversity(''); setLocation(''); setGender(''); setOnlySelected(false);
+        load(controller.signal);
+        return () => { controller.abort(); requestNumber.current += 1; };
+    }, [load]);
+
+    const changeDate = value => {
+        if (!value || value === date || submitting.current) return;
+        requestNumber.current += 1;
+        setLoading(true); setStudents([]); setSelected([]); setBusId(''); setDate(value);
+    };
+    const refresh = async () => {
+        const ok = await load();
+        if (ok === null) return;
+        if (ok) toast.success('تم تحديث الطلبات والباصات', { id: 'go-refresh' });
+        else toast.error('تعذّر تحديث البيانات. حاول مجددًا.', { id: 'go-refresh' });
+    };
+    const selectedIds = new Set(selected);
+    const filtered = students.filter(student => {
+        const profile = student.profiles;
+        return (!search.trim() || profile?.full_name?.includes(search.trim())) &&
+            (!university || profile?.universities?.name === university) &&
+            (!location || profile?.locations?.name === location) &&
+            (!gender || profile?.gender === gender) && (!onlySelected || selectedIds.has(student.student_id));
+    });
+    const options = field => [...new Set(students.map(student => student.profiles?.[field]?.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+    const visibleSelected = filtered.filter(student => selectedIds.has(student.student_id)).length;
+    const allVisibleSelected = filtered.length > 0 && visibleSelected === filtered.length;
+    const toggleVisible = () => setSelected(current => {
+        const next = new Set(current);
+        for (const student of filtered) { if (allVisibleSelected) next.delete(student.student_id); else next.add(student.student_id); }
+        return [...next];
+    });
+    const toggle = id => setSelected(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+    const estimate = goFareEstimate(students, selected, repeat);
+    const chosenBus = buses.find(bus => bus.id === busId && !bus.isUnavailable);
+    const hasFilters = search || university || location || gender || onlySelected;
+    const clearFilters = () => { setSearch(''); setUniversity(''); setLocation(''); setGender(''); setOnlySelected(false); };
+
+    const createRide = async event => {
+        event.preventDefault();
+        if (submitting.current || loading) return;
+        if (!date || !chosenBus || !time || !selected.length) { toast.error('اختر الباص والوقت وطالبًا واحدًا على الأقل.'); return; }
+        submitting.current = true; setCreating(true);
+        const notification = toast.loading('جارٍ إنشاء الرحلة…');
         try {
-            const { data: allBuses } = await supabase.from('buses').select('*');
-            if (!allBuses) {
-                setBuses([]);
-                return;
-            }
-
-            if (!date) {
-                setBuses(allBuses.map(b => ({ ...b, isUnavailable: false })));
-                return;
-            }
-
-            const { data: usedRides } = await supabase
-                .from('rides')
-                .select('bus_id')
-                .eq('date', date)
-                .eq('route_type', 'go');
-
-            const unavailableIds = new Set(usedRides?.map(r => r.bus_id) || []);
-
-            const busesWithStatus = allBuses.map((b) => ({
-                ...b,
-                isUnavailable: unavailableIds.has(b.id),
-            }));
-
-            setBuses(busesWithStatus);
-        } catch (err) {
-            console.error(err);
-            toast.error('فشل في تحميل الباصات');
-        } finally {
-            setLoading(false);
-        }
+            await mutate('create-go', { date, time, bus_id: busId, students: selected, repeat });
+            toast.success(repeat > 1 ? 'تم إنشاء الرحلات الأسبوعية بنجاح' : 'تم إنشاء الرحلة بنجاح', { id: notification });
+            setSelected([]); setBusId('');
+            await load();
+        } catch (failure) {
+            toast.error(failure.message || 'تعذّر إنشاء الرحلة. حاول مجددًا.', { id: notification });
+        } finally { submitting.current = false; setCreating(false); }
     };
 
-
-    const fetchStudents = async () => {
-        if (!date) return;
-        setLoading(true);
-        try {
-            const { data: requests } = await supabase
-                .from('ride_requests')
-                .select(`
-                id, student_id, date,
-                profiles (
-                    full_name, gender,
-                    universities(name),
-                    locations(name, fare)
-                ),
-                ride_request_timings(go_time)
-            `)
-                .eq('date', date)
-                .eq('status', 'approved');
-
-            if (!requests) return;
-
-            const { data: allAssigned } = await supabase
-                .from('ride_students')
-                .select('student_id, ride_id');
-
-            const { data: rides } = await supabase
-                .from('rides')
-                .select('id')
-                .eq('date', date)
-                .eq('route_type', 'go');
-
-            const rideIdsForDate = new Set(rides?.map(r => r.id));
-            const assigned = allAssigned?.filter(rs => rideIdsForDate.has(rs.ride_id));
-            const assignedIds = new Set(assigned.map((s) => s.student_id));
-
-            const filtered = requests.filter((r) => !assignedIds.has(r.student_id));
-
-            const sorted = filtered.sort((a, b) => {
-                const uA = a.profiles.universities?.name || '';
-                const uB = b.profiles.universities?.name || '';
-                const gA = a.profiles.gender || '';
-                const gB = b.profiles.gender || '';
-                const lA = a.profiles.locations?.name || '';
-                const lB = b.profiles.locations?.name || '';
-                const tA = a.ride_request_timings?.go_time || '00:00';
-                const tB = b.ride_request_timings?.go_time || '00:00';
-
-                if (uA !== uB) return uA.localeCompare(uB);
-                if (gA !== gB) return gA.localeCompare(gB);
-                if (lA !== lB) return lA.localeCompare(lB);
-                return tA.localeCompare(tB);
-            });
-
-            const uniqueMap = new Map();
-
-            for (const req of sorted) {
-                const existing = uniqueMap.get(req.student_id);
-                if (!existing || (!existing.ride_request_timings?.go_time && req.ride_request_timings?.go_time)) {
-                    uniqueMap.set(req.student_id, req);
-                }
-            }
-
-            setStudents(Array.from(uniqueMap.values()));
-        } catch (err) {
-            console.error(err);
-            toast.error('فشل في تحميل الطلبات');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-
-
-
-
-    const toggleStudent = (student_id) => {
-        setSelected((prev) =>
-            prev.includes(student_id)
-                ? prev.filter((id) => id !== student_id)
-                : [...prev, student_id]
-        );
-    };
-
-    const handleCreateRide = async () => {
-        if (!date || !busId || !time || selected.length === 0) {
-            toast.error('❌ يرجى تعبئة جميع الحقول واختيار الطلاب');
-            return;
-        }
-
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
-
-        setLoading(true);
-
-        try {
-            for (let i = 0; i < repeat; i++) {
-                const rideDate = dayjs(date).add(i * 7, 'day').format('YYYY-MM-DD');
-
-                const { data: ride } = await supabase
-                    .from('rides')
-                    .insert({
-                        date: rideDate,
-                        time,
-                        bus_id: busId,
-                        route_type: 'go',
-                    })
-                    .select()
-                    .single();
-
-                for (const student_id of selected) {
-                    const studentData = students.find((s) => s.student_id === student_id);
-                    const fare = studentData.profiles.locations.fare;
-
-                    const { data: wallet } = await supabase
-                        .from('wallets')
-                        .select('balance')
-                        .eq('student_id', student_id)
-                        .single();
-
-                    if (!wallet) {
-                        toast.error(`⛔ لا توجد محفظة للطالب: ${studentData.profiles.full_name}`);
-                        continue;
-                    }
-
-                    const currentBalance = wallet.balance || 0;
-
-                    await supabase.from('ride_students').insert({ ride_id: ride.id, student_id });
-
-                    await supabase.from('wallet_transactions').insert({
-                        student_id,
-                        amount: -fare,
-                        description: 'أجرة رحلة ذهاب/إياب',
-                        created_by: user?.id || null,
-                    });
-
-                    await supabase
-                        .from('wallets')
-                        .update({ balance: currentBalance - fare })
-                        .eq('student_id', student_id);
-
-                    await supabase
-                        .from('ride_requests')
-                        .update({ status: 'assigned' })
-                        .eq('student_id', student_id)
-                        .eq('date', rideDate);
-                }
-            }
-
-            toast.success('✅ تم إنشاء الرحلة بنجاح');
-            setSelected([]);
-            fetchStudents();
-        } catch (err) {
-            console.error(err);
-            toast.error('❌ حدث خطأ أثناء إنشاء الرحلة');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-
-    return (
-        <div className="max-w-5xl mx-auto p-4 mb-60 space-y-6 text-right" dir="rtl">
-            <h1 className="text-xl font-bold text-blue-600 flex items-center gap-2">
-                <SquareCheckBig size={22} /> إنشاء رحلة ذهاب
-            </h1>
-
-            <div className="grid sm:grid-cols-4 gap-4">
-                <div>
-                    <label className="font-semibold text-blue-700 flex items-center gap-1"><CalendarDays size={16} /> التاريخ</label>
-                    <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        className="w-full border rounded p-2"
-                    />
+    return <form onSubmit={createRide} onKeyDown={event => { if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault(); }} className="mx-auto mb-40 max-w-6xl space-y-6 p-4 text-right" dir="rtl">
+        <header className="flex items-center gap-3"><div className="rounded-2xl bg-blue-600 p-3 text-white"><SquareCheckBig size={24} /></div><div><h1 className="text-xl font-bold text-slate-900">إنشاء رحلة ذهاب</h1><p className="mt-1 text-sm text-slate-500">حدد الموعد والباص، ثم اختر الطلاب وراجع ملخص الرحلة</p></div></header>
+        <fieldset disabled={creating} className="min-w-0 space-y-6 disabled:opacity-75">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="go-settings">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 id="go-settings" className="font-semibold text-slate-900">١. بيانات الرحلة</h2><button type="button" disabled={loading} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={16} className={loading ? 'animate-spin' : ''} />تحديث البيانات</button></div>
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div><label htmlFor="go-date" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><CalendarDays size={16} />تاريخ الرحلة</label><div className="flex gap-1"><button type="button" aria-label="اليوم السابق" onClick={() => changeDate(dayjs(date).subtract(1, 'day').format('YYYY-MM-DD'))} className="rounded-xl border border-slate-200 px-2 hover:bg-slate-50"><ChevronRight size={17} /></button><input id="go-date" type="date" required value={date} onChange={event => changeDate(event.target.value)} className={control + ' min-w-0'} /><button type="button" aria-label="اليوم التالي" onClick={() => changeDate(dayjs(date).add(1, 'day').format('YYYY-MM-DD'))} className="rounded-xl border border-slate-200 px-2 hover:bg-slate-50"><ChevronLeft size={17} /></button></div><div className="mt-2 flex gap-2">{[0, 1].map(offset => { const value = dayjs().add(offset, 'day').format('YYYY-MM-DD'); return <button key={offset} type="button" aria-pressed={date === value} onClick={() => changeDate(value)} className={`min-h-9 rounded-lg px-3 text-xs ${date === value ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>{offset ? 'غدًا' : 'اليوم'}</button>; })}</div></div>
+                    <div><label htmlFor="go-bus" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><BusFront size={16} />الباص</label><select id="go-bus" required disabled={loading || !!error} value={busId} onChange={event => setBusId(event.target.value)} className={control}><option value="">{loading ? 'جارٍ تحميل الباصات…' : 'اختر الباص'}</option>{buses.map(bus => <option key={bus.id} value={bus.id} disabled={bus.isUnavailable}>{bus.name}{bus.isUnavailable ? ' · غير متاح' : ''}</option>)}</select><p className="mt-2 text-xs text-slate-400">التوفر حسب يوم الرحلة الأولى</p></div>
+                    <div><label htmlFor="go-time" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><Clock3 size={16} />وقت الانطلاق</label><input id="go-time" type="time" required value={time} onChange={event => setTime(event.target.value)} className={control} /></div>
+                    <div><label htmlFor="go-repeat" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><Repeat size={16} />التكرار الأسبوعي</label><select id="go-repeat" value={repeat} onChange={event => setRepeat(Number(event.target.value))} className={control}>{[1, 2, 3, 4].map(value => <option key={value} value={value}>{value === 1 ? 'رحلة واحدة' : value + ' رحلات · أسبوعيًا'}</option>)}</select><p className="mt-2 text-xs text-slate-400">نفس الطلاب والموعد كل ٧ أيام</p></div>
                 </div>
-                <div>
-                    <label className="font-semibold text-blue-700 flex items-center gap-1"><Bus size={16} /> الباص</label>
-                    
-                    <select
-                        className="w-full border rounded p-2"
-                        value={busId}
-                        onChange={(e) => setBusId(e.target.value)}
-                    >
-                        <option value="">اختر باص</option>
-                        {buses.map((b) => (
-                            <option
-                                key={b.id}
-                                value={b.isUnavailable ? '' : b.id}
-                                disabled={b.isUnavailable}
-                                className={b.isUnavailable ? 'line-through text-gray-400' : ''}
-                            >
-                                {b.name} {b.isUnavailable ? ' (غير متاح)' : ''}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div>
-                    <label className="font-semibold text-blue-700 flex items-center gap-1"><Clock size={16} /> الساعة</label>
-                    <input
-                        type="time"
-                        value={time}
-                        onChange={(e) => setTime(e.target.value)}
-                        className="w-full border rounded p-2"
-                    />
-                </div>
-                <div>
-                    <label className="font-semibold text-blue-700 flex items-center gap-1"><Repeat size={16} /> التكرار</label>
-                    <select
-                        className="w-full border rounded p-2"
-                        value={repeat}
-                        onChange={(e) => setRepeat(Number(e.target.value))}
-                    >
-                        {[1, 2, 3, 4].map((r) => (
-                            <option key={r} value={r}>{r} أسبوع</option>
-                        ))}
-                    </select>
-                </div>
-            </div>
+            </section>
 
-            <button
-                onClick={fetchStudents}
-                className="bg-orange-500 text-white px-4 py-2 rounded hover:bg-orange-600"
-            >
-                عرض الطلبات في هذا اليوم
-            </button>
-
-            {/* جدول الطلاب */}
-            {students.length > 0 && (
-                <div className="overflow-x-auto border rounded mt-4">
-                    <table className="min-w-full text-sm text-right">
-                        <thead className="bg-blue-100 text-blue-800">
-                            <tr>
-                                <th className="p-2">الطالب</th>
-                                <th className="p-2 hidden sm:table-cell">الجامعة</th>
-                                <th className="p-2 hidden sm:table-cell">المنطقة</th>
-                                <th className="p-2 hidden sm:table-cell">الجنس</th>
-                                <th className="p-2">ساعة الذهاب</th>
-                                <th className="p-2">اختيار</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {students.map((s) => (
-                                <tr key={`${s.student_id}-${s.id}`} className="border-b hover:bg-blue-50">
-                                    <td className="p-2 font-medium">{s.profiles.full_name}</td>
-                                    <td className="p-2 hidden sm:table-cell">{s.profiles.universities?.name}</td>
-                                    <td className="p-2 hidden sm:table-cell">{s.profiles.locations?.name}</td>
-                                    <td className="p-2 hidden sm:table-cell">{s.profiles.gender === 'male' ? 'ذكر' : 'أنثى'}</td>
-                                    <td className="p-2 text-xs">
-                                        {s.ride_request_timings?.go_time || <span className="text-gray-400">غير محدد</span>}
-                                    </td>
-                                    <td className="p-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={selected.includes(s.student_id)}
-                                            onChange={() => toggleStudent(s.student_id)}
-                                        />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="go-students" aria-busy={loading}>
+                <div className="space-y-4 border-b border-slate-100 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="go-students" className="font-semibold text-slate-900">٢. اختيار الطلاب</h2><span role="status" className="text-sm text-slate-500">{loading ? 'جارٍ تحميل الطلبات…' : error ? 'تعذّر التحميل' : students.length + ' طالب متاح · ' + selected.length + ' محدد'}</span></div><p className="text-xs text-slate-500">تظهر الطلبات المعتمدة لهذا اليوم التي لم تُوزع على رحلة ذهاب.</p>
+                    {!loading && !error && students.length > 0 && <><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"><div className="relative"><Search size={16} className="pointer-events-none absolute right-3 top-3.5 text-slate-400" /><input aria-label="البحث باسم الطالب" type="search" placeholder="ابحث باسم الطالب…" value={search} onChange={event => setSearch(event.target.value)} className={control + ' pr-9'} /></div><select aria-label="تصفية حسب الجامعة" value={university} onChange={event => setUniversity(event.target.value)} className={control}><option value="">كل الجامعات</option>{options('universities').map(value => <option key={value}>{value}</option>)}</select><select aria-label="تصفية حسب المنطقة" value={location} onChange={event => setLocation(event.target.value)} className={control}><option value="">كل المناطق</option>{options('locations').map(value => <option key={value}>{value}</option>)}</select><select aria-label="تصفية حسب الجنس" value={gender} onChange={event => setGender(event.target.value)} className={control}><option value="">الجميع</option><option value="male">ذكور</option><option value="female">إناث</option></select></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><label className="flex min-h-11 cursor-pointer items-center gap-2 text-slate-600"><input type="checkbox" checked={onlySelected} onChange={event => setOnlySelected(event.target.checked)} className="h-4 w-4 accent-blue-600" />عرض المحددين فقط</label><div className="flex flex-wrap items-center gap-3"><span className="text-slate-400">{filtered.length} نتيجة</span>{hasFilters && <button type="button" onClick={clearFilters} className="min-h-11 text-slate-500 hover:text-blue-600">مسح الفلاتر</button>}<button type="button" disabled={!filtered.length} onClick={toggleVisible} className="min-h-11 font-semibold text-blue-600 disabled:opacity-40">{allVisibleSelected ? 'إلغاء تحديد الظاهر' : 'تحديد الظاهر'}</button></div></div></>}
                 </div>
-            )}
+                {loading ? <div className="space-y-3 p-5" aria-hidden="true">{[0, 1, 2, 3].map(index => <div key={index} className="flex items-center gap-4 rounded-xl bg-slate-50 p-4 motion-safe:animate-pulse"><div className="h-5 w-5 rounded bg-slate-200" /><div className="h-4 w-1/3 rounded bg-slate-200" /><div className="mr-auto h-4 w-16 rounded bg-slate-200" /></div>)}</div>
+                    : error ? <div role="alert" className="p-8 text-center"><AlertCircle size={28} className="mx-auto mb-3 text-red-400" /><h3 className="font-semibold text-slate-800">تعذّر تحميل بيانات الرحلة</h3><p className="mt-2 text-sm text-slate-500">{error}</p><button type="button" onClick={refresh} className="mt-4 min-h-11 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-700">إعادة المحاولة</button></div>
+                    : !students.length ? <div className="px-5 py-12 text-center"><Users size={32} className="mx-auto mb-4 text-slate-300" /><h3 className="font-semibold text-slate-800">لا يوجد طلاب متاحون لهذا اليوم</h3><p className="mt-2 text-sm text-slate-500">قد تكون الطلبات موزعة بالفعل، أو لم تُعتمد طلبات لهذا التاريخ. جرّب يومًا آخر.</p></div>
+                    : !filtered.length ? <div className="p-10 text-center"><p className="text-sm text-slate-600">لا توجد نتائج تطابق الفلاتر الحالية</p><button type="button" onClick={clearFilters} className="mt-3 min-h-11 text-sm font-semibold text-blue-600">عرض جميع الطلاب</button></div>
+                    : <ul className="max-h-[32rem] divide-y divide-slate-100 overflow-y-auto overscroll-contain">{filtered.map(student => <li key={student.student_id}><label className={`flex cursor-pointer items-start gap-3 p-4 transition sm:px-5 ${selectedIds.has(student.student_id) ? 'bg-blue-50/70' : 'hover:bg-slate-50'}`}><input type="checkbox" checked={selectedIds.has(student.student_id)} onChange={() => toggle(student.student_id)} className="mt-1 h-5 w-5 shrink-0 accent-blue-600" aria-label={'اختيار ' + (student.profiles?.full_name || 'الطالب')} /><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold text-slate-800">{student.profiles?.full_name || 'طالب بدون اسم'}</p><div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>{student.profiles?.universities?.name || 'جامعة غير محددة'}</span><span>{student.profiles?.locations?.name || 'منطقة غير محددة'}</span><span>{student.profiles?.gender === 'male' ? 'ذكر' : student.profiles?.gender === 'female' ? 'أنثى' : 'الجنس غير محدد'}</span></div></div><span className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2 py-1.5 text-xs text-slate-600"><Clock3 size={13} /><span dir="ltr">{student.ride_request_timings?.go_time?.slice(0, 5) || 'غير محدد'}</span></span></label></li>)}</ul>}
+            </section>
 
-            {students.length > 0 && (
-                <button
-                    onClick={handleCreateRide}
-                    disabled={isLoading}
-                    className="w-full sm:w-auto mt-6 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-                >
-                    {isLoading ? 'جاري الإنشاء...' : 'إنشاء الرحلة'}
-                </button>
-            )}
-        </div>
-    );
+            <section aria-labelledby="go-summary" className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="go-summary" className="font-semibold text-slate-900">٣. مراجعة وإنشاء</h2><p className="mt-2 text-sm text-slate-600">{selected.length} طالب · {chosenBus?.name || 'لم يُحدد الباص'} · <span dir="ltr">{time || '—'}</span></p></div><div className="text-sm"><p className="text-xs text-slate-500">إجمالي الخصم التقديري لكل الرحلات</p><p className="mt-1 font-bold text-blue-700">{estimate === null ? 'غير متاح لوجود أجرة غير محددة' : estimate.toLocaleString('ar-SY') + ' ل.س'}</p></div></div>
+                <div className="mt-4 flex flex-wrap gap-2">{Array.from({ length: repeat }, (_, index) => <span key={index} className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-xs text-slate-600">{dayjs(date).add(index * 7, 'day').locale('ar').format('dddd، D MMMM')}</span>)}</div>
+                <p className="mt-3 text-xs leading-6 text-slate-500">تُخصم أجرة المنطقة لكل طالب عن كل رحلة أسبوعية. يُعتمد السعر الحالي وقت الإنشاء.</p>
+                {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="mt-2 min-h-11 text-xs text-slate-500 hover:text-red-600">إلغاء تحديد جميع الطلاب ({selected.length})</button>}
+                <button type="submit" disabled={loading || !!error || !chosenBus || !selected.length || !time} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">{creating ? <RefreshCw size={18} className="animate-spin" /> : <Check size={18} />}{creating ? 'جارٍ إنشاء الرحلة…' : repeat > 1 ? 'إنشاء ' + repeat + ' رحلات وخصم الأجرة' : 'إنشاء الرحلة وخصم الأجرة'}</button>
+                {!selected.length && <p className="mt-2 text-center text-xs text-slate-400">اختر طالبًا واحدًا على الأقل للمتابعة</p>}
+            </section>
+        </fieldset>
+    </form>;
 }

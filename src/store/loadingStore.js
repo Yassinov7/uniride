@@ -1,27 +1,14 @@
 import { create } from 'zustand';
-import toast from 'react-hot-toast';
 
-export const useLoadingStore = create((set) => {
-  let timeoutId = null;
-
-  return {
-    isLoading: false,
-    setLoading: (val) => {
-      if (val) {
-        if (timeoutId) clearTimeout(timeoutId);
-
-        // تايمر تلقائي بعد 30 ثواني
-        timeoutId = setTimeout(() => {
-          set({ isLoading: false });
-          timeoutId = null;
-          toast.error('انتهى الوقت المخصص للتحميل. تأكد من الاتصال.');
-        }, 30000);
-      } else {
-        if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = null;
-      }
-
-      set({ isLoading: val });
-    },
-  };
+export const useLoadingStore = create(set => {
+    let timer;
+    return {
+        isLoading: false, slow: false,
+        setLoading: value => {
+            clearTimeout(timer);
+            set({ isLoading: value, slow: false });
+            // A slow operation is not a completed or cancelled operation.
+            if (value) timer = setTimeout(() => set({ slow: true }), 15000);
+        },
+    };
 });

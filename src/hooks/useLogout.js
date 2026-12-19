@@ -1,34 +1,25 @@
+'use client';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useUserStore } from '@/store/userStore';
 import toast from 'react-hot-toast';
 import { useRef } from 'react';
 
-const useLogout = () => {
-  const router = useRouter();
-  const isLoggingOut = useRef(false);
-
-  const logout = async () => {
-    if (isLoggingOut.current) return;
-    isLoggingOut.current = true;
-
-    
-    const toastId = toast.loading('جاري تسجيل الخروج...');
-
-    try {
-      await supabase.auth.signOut();
-      useUserStore.getState().clearUser();
-      localStorage.removeItem('user-store');
-
-      router.replace('/login');
-      toast.success('تم تسجيل الخروج بنجاح', { id: toastId });
-    } catch (err) {
-      toast.error('فشل تسجيل الخروج، حاول مجددًا', { id: toastId });
-      isLoggingOut.current = false;
-    }
-  };
-
-  return logout;
-};
-
-export default useLogout;
+export default function useLogout() {
+    const router = useRouter();
+    const busy = useRef(false);
+    return async () => {
+        if (busy.current) return;
+        busy.current = true;
+        const id = toast.loading('جارٍ تسجيل الخروج…');
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) throw error;
+            useUserStore.getState().clearUser();
+            router.replace('/login');
+            toast.success('تم تسجيل الخروج', { id });
+        } catch {
+            toast.error('تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.', { id });
+        } finally { busy.current = false; }
+    };
+}

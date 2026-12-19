@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { apiData } from '@/lib/api';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
 import { Calendar, Clock, BusFront, RotateCcw } from 'lucide-react';
@@ -14,9 +15,9 @@ export default function ReturnRidePage() {
     const { user } = useUserStore();
 
     useEffect(() => {
-        if (!user?.id || loaded) return;
+        if (!user?.id) return;
         fetchReturnRide();
-    }, [user, loaded]);
+    }, [user?.id]);
 
     const fetchReturnRide = async () => {
         setRefreshing(true);
@@ -27,10 +28,9 @@ export default function ReturnRidePage() {
                 return;
             }
 
-            const { data, error } = await supabase
-                .from('ride_students')
-                .select('ride_id(id, date, time, route_type)')
-                .eq('student_id', studentId);
+            const result = await apiData('my-upcoming', { date: dayjs().format('YYYY-MM-DD'), type: 'return' });
+            const data = result.data.map(ride => ({ ride_id: ride }));
+            const error = null;
 
             if (error) {
                 toast.error('فشل تحميل البيانات');
@@ -50,7 +50,7 @@ export default function ReturnRidePage() {
 
             setBooking(returnRides[0] || null);
             setLoaded(true);
-        } finally {
+        } catch (error) { toast.error(error.message); } finally {
             setRefreshing(false)
         }
     };

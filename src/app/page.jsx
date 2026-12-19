@@ -1,62 +1,21 @@
 'use client';
+import { useEffect } from 'react';
 import Link from 'next/link';
-import { Bus, UserCheck, LogIn, Phone, MessageCircleDashed } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { BusFront, ArrowLeft, CalendarDays, Wallet, TicketCheck } from 'lucide-react';
+import { useUserStore } from '@/store/userStore';
+import { roleHome } from '@/lib/session.mjs';
+import { SessionScreen } from '@/components/SessionGate';
+import SupportCard from '@/components/SupportCard';
 
 export default function Home() {
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-blue-50 via-white to-orange-50 p-4">
-      <div className="bg-white bg-opacity-80 shadow-lg rounded-xl p-10 max-w-2xl w-full text-center space-y-8">
-        {/* شعار وتقديم */}
-        <div className="flex justify-center">
-          <Bus size={60} className="text-blue-600" />
-        </div>
-        <h1 className="text-3xl font-bold text-gray-800">
-          مرحبًا بك في <span className="text-blue-600">UniRide</span>
-        </h1>
-        <p className="text-gray-600 leading-relaxed">
-          نظام إلكتروني متكامل يُنظّم رحلات النقل الجامعي بين الطلاب والمشرفين بسهولة، يوفّر للطالب حجزًا سلسًا ومريحًا، وللمشرف تحكّمًا كاملًا وإدارةً دقيقة.
-        </p>
-
-        {/* أزرار الدخول */}
-        <div className="flex gap-4 justify-center flex-col sm:flex-row">
-          <Link href="/login">
-            <button className="flex items-center gap-2 px-5 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition text-base">
-              <LogIn size={24} />
-              تسجيل دخول
-            </button>
-          </Link>
-          {/* <Link href="/register">
-            <button className="flex items-center gap-2 px-5 py-2 bg-orange-500 text-white rounded-lg shadow hover:bg-orange-600 transition text-base">
-              <UserCheck size={24} />
-              إنشاء حساب
-            </button>
-          </Link> */}
-        </div>
-
-        {/* بطاقة التواصل */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-6 py-5 shadow flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-right">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-blue-800">📞 تواصل مع المشرف</h2>
-            <p className="text-sm text-gray-600">هل تحتاج مساعدة؟ تواصل معنا الآن بكل سهولة.</p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-            <a
-              href="tel:+963984872471"
-              className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition w-full sm:w-auto"
-            >
-              <Phone size={18} /> الاتصال
-            </a>
-            <a
-              href={`https://wa.me/963984872471?text=${encodeURIComponent("مرحبًا، أود الاستفسار عن UniRide.")}`}
-              target="_blank"
-              className="flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition w-full sm:w-auto"
-            >
-              <MessageCircleDashed size={18} /> واتساب
-            </a>
-          </div>
-        </div>
-      </div>
-    </main>
-
-  );
+    const { status, user, retrySession } = useUserStore();
+    const router = useRouter();
+    useEffect(() => { if (status === 'ready' && user) router.replace(roleHome(user.role)); }, [status, user, router]);
+    if (status === 'checking' || status === 'ready') return <SessionScreen redirecting={status === 'ready'} />;
+    return <main className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-blue-50 via-white to-slate-50 px-4 py-10" dir="rtl"><div className="w-full max-w-3xl space-y-5">
+        <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-12"><div className="mb-8 flex items-center gap-3"><span className="rounded-2xl bg-blue-600 p-3 text-white"><BusFront size={30} /></span><span className="text-2xl font-bold tracking-tight text-blue-700">UniRide</span></div><p className="mb-3 text-sm font-semibold text-blue-600">رحلتك الجامعية، بترتيب أسهل</p><h1 className="max-w-xl text-3xl font-bold leading-relaxed text-slate-900 sm:text-4xl">كل تفاصيل رحلتك<br />في مكان واحد.</h1><p className="mt-4 max-w-xl text-sm leading-8 text-slate-500 sm:text-base">احجز رحلتك، تابع مواعيدك، وراجع محفظتك وحركاتك المالية من حسابك.</p><Link href="/login" className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-700">الدخول إلى حسابك<ArrowLeft size={17} /></Link><div className="mt-10 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-3">{[[TicketCheck, 'حجوزاتك', 'إرسال الطلب ومتابعته'], [CalendarDays, 'مواعيدك', 'تفاصيل الرحلات القادمة'], [Wallet, 'محفظتك', 'الرصيد والحركات المالية']].map(([Icon, title, text]) => <div key={title} className="rounded-2xl bg-slate-50 p-4"><Icon size={20} className="mb-3 text-blue-500" /><h2 className="text-sm font-semibold text-slate-700">{title}</h2><p className="mt-1 text-xs leading-6 text-slate-400">{text}</p></div>)}</div></section>
+        {status === 'error' && <div role="alert" className="rounded-2xl bg-amber-50 p-4 text-sm leading-7 text-amber-800">تعذّر استعادة جلستك الحالية.<button type="button" onClick={retrySession} className="mx-2 min-h-11 font-semibold underline">إعادة المحاولة</button></div>}
+        <SupportCard /><p className="text-center text-xs text-slate-400">UniRide · رحلتك تبدأ من هنا</p>
+    </div></main>;
 }

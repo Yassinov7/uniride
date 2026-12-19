@@ -1,0 +1,28 @@
+import 'server-only';
+import { createClient } from '@supabase/supabase-js';
+
+export async function authenticate(request, { profileFields = 'id,role' } = {}) {
+    const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+    if (!token || token.length > 16000) throw Object.assign(new Error('يرجى تسجيل الدخول'), { status: 401 });
+    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data, error } = await db.auth.getUser(token);
+    if (error && (error.status >= 500 || error.name === 'AuthRetryableFetchError' || error.name === 'TypeError')) throw Object.assign(new Error('تعذّر الاتصال بخدمة الحسابات.'), { status: 503 });
+    if (error || !data.user) throw Object.assign(new Error('انتهت الجلسة، يرجى تسجيل الدخول'), { status: 401 });
+    const { data: profile, error: profileError } = await db.from('profiles').select(profileFields).eq('id', data.user.id).single();
+    if (profileError && profileError.code !== 'PGRST116') throw profileError;
+    if (profileError || !profile || !['admin', 'student'].includes(profile.role)) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+    return { db, user: profile };
+}
+
+export function apiError(error) {
+    const status = error.status || 500;
+    if (error.code === 'FINANCIAL_SETUP_REQUIRED') return Response.json({ error: 'العمليات المالية غير مفعّلة بعد.', code: 'FINANCIAL_SETUP_REQUIRED' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+    // Do not return database internals, SQL text or auth tokens to clients.
+    if (status >= 500) console.error('API query failed', { code: error.code || 'unknown' });
+    return Response.json({ error: status < 500 || error.expose ? error.message : 'تعذر تنفيذ الطلب. حاول مجددًا أو ضيّق الفلاتر.' }, {
+        status, headers: { 'Cache-Control': 'private, no-store' },
+    });
+}

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { apiData } from '@/lib/api';
+import { DataStatus } from '@/components/DataControls';
 import { BadgeDollarSign, Info, RotateCcw, Phone, MessageCircleDashed } from 'lucide-react';
 import { useWalletStore } from '@/store/walletStore';
 import { useUserStore } from '@/store/userStore';
@@ -10,65 +11,27 @@ export default function StudentWalletPage() {
     const { balance, setBalance, loaded, setLoaded } = useWalletStore();
     const { user } = useUserStore();
     const [refreshing, setRefreshing] = useState(false);
+    const [error, setError] = useState('');
 
     useEffect(() => {
-        if (!user?.id || loaded) return;
+        if (!user?.id) return;
         fetchBalance();
-    }, []);
+    }, [user?.id]);
 
-    // const fetchBalance = async () => {
-    //     setRefreshing(true);
-
-    //     const userId = user?.id;
-    //     if (!userId) {
-    //         setRefreshing(false);
-    //         return;
-    //     }
-
-    //     const { data: existing, error } = await supabase
-    //         .from('wallets')
-    //         .select('balance')
-    //         .eq('student_id', userId)
-    //         .maybeSingle();
-
-    //     if (!existing) {
-    //         await supabase.from('wallets').insert({ student_id: userId, balance: 0 });
-    //         setBalance(0);
-    //     } else {
-    //         setBalance(existing.balance ?? 0);
-    //     }
-
-    //     setLoaded(true);
-    //     setRefreshing(false);
-    // };
     const fetchBalance = async () => {
-        setRefreshing(true);
-
-        const userId = user?.id;
-        if (!userId) {
-            setRefreshing(false);
-            return;
-        }
-
-        const { data: existing, error } = await supabase
-            .from('wallets')
-            .select('balance')
-            .eq('student_id', userId)
-            .maybeSingle();
-
-        if (existing) {
-            setBalance(existing.balance ?? 0);
-        } else {
-            // المحفظة غير موجودة، نعرض الرصيد 0 أو رسالة تنبيه
-            setBalance(0);
-        }
-
-        setLoaded(true);
-        setRefreshing(false);
+        if (!user?.id) return;
+        setRefreshing(true); setError('');
+        try {
+            const { data } = await apiData('my-wallet');
+            setBalance(data?.balance ?? 0);
+            setLoaded(true);
+        } catch (error) { setError(error.message); setBalance(null); }
+        finally { setRefreshing(false); }
     };
 
     return (
         <div className="max-w-md mx-auto mt-10 bg-white rounded-xl shadow p-6 text-center space-y-6 mb-60">
+            <DataStatus loading={refreshing} error={error} onRetry={fetchBalance} />
             <div className="flex justify-between items-center">
                 <h1 className="text-xl font-bold text-blue-600 flex items-center gap-2">
                     <BadgeDollarSign size={26} className="text-blue-600" />

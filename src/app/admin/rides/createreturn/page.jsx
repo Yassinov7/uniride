@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { useEffect, useRef, useState } from 'react';
+import { apiData } from '@/lib/api';
+import { mutate } from '@/lib/mutations';
 import { Bus, Clock, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import dayjs from 'dayjs';
@@ -11,6 +12,7 @@ dayjs.locale('ar');
 
 export default function CreateReturnRidePage() {
     const [date, setDate] = useState('');
+    const dateRef = useRef(date); dateRef.current = date;
     const [students, setStudents] = useState([]);
     const [selected, setSelected] = useState([]);
     const [buses, setBuses] = useState([]);
@@ -24,29 +26,13 @@ export default function CreateReturnRidePage() {
         setDate(today);
     }, []);
 
-    useEffect(() => {
-        const fetchBuses = async () => {
-            const { data: allBuses } = await supabase.from('buses').select('*');
-            if (!allBuses || !date) return;
-
-            const { data: usedRides } = await supabase
-                .from('rides')
-                .select('bus_id')
-                .eq('date', date)
-                .eq('route_type', 'return');
-
-            const unavailableIds = new Set(usedRides?.map(r => r.bus_id) || []);
-
-            const busesWithStatus = allBuses.map((b) => ({
-                ...b,
-                isUnavailable: unavailableIds.has(b.id),
-            }));
-
-            setBuses(busesWithStatus);
-        };
-
-        fetchBuses();
-    }, [date]);
+    const fetchBuses = async () => {
+        try {
+            const { data } = await apiData('admin-available-buses', { date, type: 'return' });
+            if (dateRef.current === date) setBuses(data);
+        } catch (error) { toast.error(error.message); }
+    };
+    useEffect(() => { if (date) { setBusId(''); fetchBuses(); } }, [date]);
 
     // جلب الطلاب بمجرد تعيين التاريخ
     useEffect(() => {
@@ -54,21 +40,11 @@ export default function CreateReturnRidePage() {
     }, [date]);
 
     const fetchCandidates = async () => {
-        const { data } = await supabase
-            .from('return_candidates')
-            .select(`
-        student_id,
-        profiles (
-          full_name,
-          gender,
-          universities(name),
-          locations(name)
-        )
-      `)
-            .eq('date', date)
-            .eq('assigned', false);
-
-        setStudents(data || []);
+        setStudents([]); setSelected([]);
+        try {
+            const { data } = await apiData('admin-return-candidates', { date });
+            if (dateRef.current === date) setStudents(data);
+        } catch (error) { toast.error(error.message); }
     };
 
     const toggleStudent = (student_id) => {
@@ -87,36 +63,14 @@ export default function CreateReturnRidePage() {
 
         setLoading(true);
         try {
-            const { data: ride } = await supabase
-                .from('rides')
-                .insert({
-                    date,
-                    time,
-                    bus_id: busId,
-                    route_type: 'return',
-                })
-                .select()
-                .single();
-
-            await supabase.from('ride_students').insert(
-                selected.map((student_id) => ({
-                    ride_id: ride.id,
-                    student_id,
-                }))
-            );
-
-            await supabase
-                .from('return_candidates')
-                .update({ assigned: true })
-                .in('student_id', selected)
-                .eq('date', date);
-
+            await mutate('create-return', { date, time, bus_id: busId, students: selected });
             toast.success('✅ تم إنشاء رحلة العودة بنجاح');
             setSelected([]);
-            fetchCandidates();
+            await fetchCandidates();
+            await fetchBuses();
         } catch (err) {
             console.error(err);
-            toast.error('❌ حدث خطأ أثناء إنشاء الرحلة');
+            toast.error(err.message || 'تعذر إنشاء الرحلة');
         } finally {
             setLoading(false); // ← مهم
         }
