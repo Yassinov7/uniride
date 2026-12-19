@@ -1,5 +1,128 @@
 # UniRide data access upgrade — 19 December 2026
 
+## Final minimatch patch follow-up - 20 December 2026
+
+The owner's install/audit confirms the Tailwind update removed tar. Local lock
+inspection confirms Oxide 4.1.18, no tar entry, and the scoped minimatch 11.0.8.
+Only low-severity GHSA-3924-r96c-gp9w remains, with five TypeScript ESLint parent
+metavulnerabilities. It affects minimatch 11.0.6 through 11.0.9 and is patched
+in 11.0.10: https://github.com/advisories/GHSA-3924-r96c-gp9w .
+The scoped override is now 11.0.10. This corrects the earlier pin, which fixed
+the previously reviewed advisories but missed this additional advisory. No other
+dependency or application source was changed in this follow-up. The agent cannot
+fetch dependencies; owner npm install must regenerate the lock. Full audit and
+the production build remain to confirm after installation. Latest owner lint
+still has 0 errors and the same 7 UI warnings. No deployment was performed.
+
+## Remaining build-tool audit findings - 20 December 2026
+
+The owner ran non-forced npm audit fix. The reported count fell to 7 (6 moderate,
+1 high, no critical). They come from minimatch in the TypeScript ESLint dependency
+chain and tar in @tailwindcss/oxide. Local lock inspection marks both as dev
+dependencies. This is not a claim that build-time dependencies are harmless.
+
+Observed versions/usage: typescript-estree 8.35.0 pins minimatch ^9.0.4, resolved
+to 9.0.9; its caller uses require('minimatch').minimatch(filePath, pattern).
+The root minimatch is 3.1.5 and is not included in the owner's remaining report.
+Oxide 4.1.11 depends on tar ^7.4.3, now resolved to 7.5.24. Its install script
+uses response.pipe(extract({cwd,strip:1})). tar 8 explicitly replaces this stream
+API; blindly forcing tar 8 into that old installer would be incompatible.
+Upstream reference: https://github.com/isaacs/node-tar/blob/main/README.md
+Minimatch patch reference: https://github.com/advisories/GHSA-c859-jr93-m5j4
+
+Prepared package.json changes: pin tailwindcss and @tailwindcss/postcss together
+to patch release 4.1.18, targeting replacement of the old Oxide installer and tar
+dependency. Scope a minimatch 11.0.8 override to @typescript-eslint/typescript-estree
+only, preserving ESLint's separate 3.x consumers. This is a deliberate transitive
+major upgrade; lint/build compatibility needs verification after installation.
+No global minimatch or tar major override was added. Local Node is 24.13.0.
+
+Package JSON parses; fetching new packages remains unavailable to the agent.
+The lock and installed modules still hold the old Tailwind/matcher versions until
+the owner runs npm install. The full audit, lint and CSS/Next production build
+must be rerun before claiming these final findings cleared. The owner's preceding
+83 tests passed (including new SheetJS exports), and preceding lint had 0 errors
+with the same seven existing UI hook/image warnings. No UI, data, database,
+commit, push or deployment action was performed in this follow-up.
+
+## Production audit remediation prepared - 20 December 2026
+
+The owner's npm audit --omit=dev report listed nanoid, Next's pinned PostCSS,
+source-map-js, sweetalert2, uuid, ws and xlsx (8 aggregate findings, none critical).
+The full install summary still counted 19 findings including 2 critical; their
+development dependency paths have not been supplied. No claim is made that the
+entire audit is resolved or that a listed issue is reachable in this application.
+
+Source/dependency inspection found uuid is a root-only unused dependency after
+the booking UI moved to the existing Web Crypto randomUUID calls. npm uninstall
+uuid --package-lock-only --offline --ignore-scripts --no-audit --no-fund removed
+its manifest/lock entries. No identifier generation logic was changed.
+
+package.json now prepares the following verified patch versions:
+
+- sweetalert2 11.22.4 (GHSA-mrr8-v49w-3333).
+- postcss@8 override to 8.5.23 (GHSA-fxqj-rqcc-2cmp and earlier reported fixes).
+- nanoid@3 override to 3.3.18 (GHSA-2v37-7h3g-55p8 and earlier reported fixes).
+- source-map-js@1 override to 1.2.2 (GHSA-68fv-2mgg-jv7q).
+- ws@8 override to 8.23.0 (GHSA-37g9-w4hg-h9qr and earlier reported fixes).
+- xlsx from the vendor's official versioned 0.20.3 tarball, as documented at
+  https://docs.sheetjs.com/docs/getting-started/installation/frameworks/ .
+
+Next remains pinned to 15.5.31. PostCSS's override is a deliberate change from
+Next's exact 8.4.31 dependency, within PostCSS major 8; build/CSS compatibility
+must be checked after installing it. No suppression of advisory reports or forced
+Next 16 upgrade was used. Existing exports use SheetJS's documented APIs and
+retain the same xlsx import name. New tests/excel-export.test.mjs tests fictional
+Arabic workbook round-trips, balances, blank rows and literal-name cell types.
+Its two tests and targeted lint pass on the CURRENTLY INSTALLED OLD SheetJS;
+the new version is not installed yet, so this is a baseline, not patch validation.
+
+Attempting offline lock regeneration failed with ENOTCACHED for sweetalert2.
+Network fetching remains unavailable to the agent. The dependency lock retains
+old vulnerable versions for these pending changes; it was not hand-edited.
+Owner must run npm install, then full npm audit, lint, npm test and npm run build
+before committing the refreshed manifest/lock or redeploying. New export tests
+will exercise the replacement library once installed. No live export, financial
+operation, database mutation, commit, push or deployment was performed.
+
+## Owner installation and patched-build confirmation - 20 December 2026
+
+The owner ran npm install, lint (0 errors, 7 warnings) and all 81 tests successfully.
+Local inspection now confirms next and eslint-config-next 15.5.31 in both the
+regenerated package-lock.json and installed node_modules. The agent's isolated
+production build on Next.js 15.5.31 passed, generating all 27 static pages and
+the three dynamic API routes. This supersedes the pending-install status below.
+
+The owner also supplied an npm audit summary of 34 issues, including 16 critical;
+details and reachability are not established by that summary. The agent's audit
+request failed with ENOTFOUND registry.npmjs.org. Source inspection found no use
+of the direct sooner package. npm uninstall sooner --package-lock-only --offline
+--ignore-scripts --no-audit --no-fund removed that dependency and its now-unneeded
+lock entries without fetching packages or hand-editing the lockfile. The manifest
+and lock agree on the patched Next versions; the lock no longer contains sooner
+or core-js 2. Local node_modules were deliberately not mutated during the running
+build. Owner next steps: npm install to prune extras, then npm audit --omit=dev
+and provide the detailed findings before choosing further dependency fixes.
+The new post-cleanup vulnerability count is unknown. No forced audit upgrade,
+database operation, commit, push or deployment was performed by the agent.
+
+## Vercel security block follow-up - 20 December 2026
+
+The owner supplied a Vercel log: compilation/function generation succeeded but
+publication was blocked for vulnerable Next.js. The installed framework and lint
+config were both 15.3.4 (React/react-dom 19.1.0). The official December 15, 2026
+security release names 15.5.31 as the patched Maintenance LTS release:
+https://nextjs.org/blog/december-2026-security-release
+
+package.json now pins next and eslint-config-next to 15.5.31. Dependency fetching
+is blocked in this execution environment: npm registry queries failed with
+ENOTFOUND registry.npmjs.org. No dependency was installed; package-lock.json was
+NOT hand-edited and still reflects the old installation. The installed framework
+remains vulnerable until npm install succeeds. Owner next steps: npm install,
+npm run lint, npm test, npm run build; commit the regenerated lockfile together
+with the manifest and redeploy that new commit. No push or deployment was made
+by the agent. Earlier successful tests/builds do not validate this upgrade.
+
 ## Owner-confirmed hosted installation - 20 December 2026
 
 The owner reports completing all delivered SQL files successfully, including

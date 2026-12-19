@@ -13,21 +13,28 @@
     "@supabase/supabase-js": "^2.50.2",
     "dayjs": "^1.11.13",
     "lucide-react": "^0.524.0",
-    "next": "15.3.4",
+    "next": "15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hot-toast": "^2.5.2",
-    "sooner": "^1.1.4",
-    "sweetalert2": "^11.22.1",
-    "uuid": "^11.1.0",
-    "xlsx": "^0.18.5",
+    "sweetalert2": "11.22.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zustand": "^5.0.6"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "4.1.18",
     "eslint": "^9",
-    "eslint-config-next": "15.3.4",
-    "tailwindcss": "^4"
+    "eslint-config-next": "15.5.31",
+    "tailwindcss": "4.1.18"
+  },
+  "overrides": {
+    "postcss@8": "8.5.23",
+    "nanoid@3": "3.3.18",
+    "source-map-js@1": "1.2.2",
+    "ws@8": "8.23.0",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    }
   }
 }
