@@ -1,5 +1,132 @@
 # UniRide data access upgrade — 19 December 2026
 
+## Student profile, shared contact cards and manifest - 20 December 2026
+
+Electronic payment is now an independent student navigation entry with a credit
+card icon and most-specific active-route selection. All supervisor contact cards
+use SupervisorCard, including payment, wallet, landing/login/dashboard support and
+the existing registration page. Admin links for contacting individual students
+remain student-specific.
+
+Student profile now has responsive read/edit sections, cancellable option reads,
+explicit retry/error states, an existing PNG fallback avatar, field validation,
+duplicate-submit protection, and account-scoped state. Profile saves run through
+the existing caller-scoped server action, which returns saved fields for immediate
+display and triggers session re-verification without reloading the document.
+Only the existing editable fields are permitted; IDs/roles cannot be injected.
+Password changes also go through the authenticated action route and the caller's
+Supabase Auth user endpoint. Confirmation is checked locally; server validation,
+friendly provider errors and matching-user acknowledgement are enforced. Passwords
+are not added to the financial/idempotency retry map or application storage.
+
+The existing migration already grants the required profile field updates; Auth
+password changes need no SQL. No new migration was necessary and applied migration
+files were not edited. Future migrations must remain separate files.
+Manifest keeps the existing implicit application identity (/auth-redirect), adds
+an explicit id, Arabic description, any orientation, standalone display fallback,
+categories and working student shortcuts. Versioned icon/manifest links refresh
+cached branding. Icon dimensions and shortcut destinations were verified locally.
+
+Validation: 100 local tests passed, including profile ownership/field injection,
+password payload rejection, caller-only provider requests, error redaction and
+navigation selection. Targeted lint and the isolated production build passed
+(exit 0, 28 pages). Full lint has zero errors and three existing warnings in the
+paused admin/student return pages. Manual acceptance remains with the
+owner: desktop/mobile payment navigation, profile edit/cancel/save and persistence
+after reload, invalid/confirmed password changes on a suitable account, shared
+contact cards, and installed-app icons/shortcuts. No browser, real profile/password
+change, SQL write or deployment was performed by the agent.
+
+## Electronic payment and app icon - 20 December 2026
+
+Added /student/wallet/payment, linked from both the wallet and transaction history.
+It shows the supplied unmodified Sham Cash QR, full-size/download links, the public
+receiving identifier with clipboard copy and manual-selection fallback, and the
+supplied supervisor portrait with the requested name and contact details. WhatsApp
+opens a draft only; the student attaches and sends the receipt themselves. The
+page explains that the supervisor must verify and record the payment before the
+wallet changes. No provider API, financial write, database change or migration was
+introduced; applied migrations remain untouched.
+
+A new app icon was generated from the supplied van photo. PNG sizes and ICO are
+exported from that artwork; the 512px maskable icon includes safe-area padding.
+The original QR and portrait files remain unchanged.
+Validation: targeted lint and isolated production build passed (28 pages, exit 0).
+Manual acceptance remains: open payment from both wallet routes, compare/copy the
+identifier, open/download and scan the original QR without making a test payment,
+check portrait/mobile layout and WhatsApp recipient/draft, and refresh installed
+app/browser icons if the previous icon is cached. No browser/payment test was run.
+
+## Student wallet and financial history - 20 December 2026
+
+Student wallet now displays the verified caller's current balance and five latest
+transactions, with a link to the paginated full financial history. Both routes use
+StudentWallet with responsive tables/cards, loading/error/empty states, refresh
+feedback and existing administration contact links. History supports description
+search and date bounds through the existing server-filtered endpoint. Dates are
+displayed in Damascus time. Missing/invalid balances and amounts are not shown as
+zero; positive/negative transaction values retain their signs and decimals.
+Account changes remount local state and in-flight reads are cancelled on cleanup.
+No financial writes, schema changes or migration edits were introduced. Any future
+required migration must be a separate file from already applied migrations.
+Manual acceptance: compare balance and latest five entries to the full history,
+search descriptions, test date bounds and clearing filters, pagination, mobile
+layout, refresh feedback and error retry. No browser or live-data test was run.
+Validation: all 94 local JavaScript tests, targeted JSX lint and the isolated
+production build passed (exit 0).
+
+## Student ride history completed - 20 December 2026
+
+`/student/history` now provides responsive table/cards, optional date bounds,
+ride-type and calendar-period filters, removable filter chips, pagination, a
+shared native details dialog, refresh toast, and loading/error/empty states.
+Calendar labels describe scheduled dates, not confirmed trip completion.
+Historical returns remain read-only; return operations remain paused.
+
+The existing my-rides service applies filters before counting and paging and
+always scopes records to the verified student. Invalid ranges and filter values
+are rejected. Account changes remount page state; stale selections are hidden
+during filter/page changes. No schema change or new migration is needed.
+
+Validation: 94 local JavaScript tests passed and targeted lint passed. Production
+build compiled and generated all 27 pages; BUILD_ID was produced. The final
+process exit output was not retained. New fictional-data tests cover filtering
+before pagination, caller isolation, calendar boundaries and invalid dates.
+No browser tests, live database writes, migration or deployment were performed.
+Manual acceptance remains with the owner: date/type/period filters and clear,
+invalid date ranges, pagination, details including old return records, mobile
+layout, refresh feedback and empty states.
+
+## Student upcoming rides completed - 20 December 2026
+
+The owner reported the final dependency-install/audit/build steps successful and
+requested resuming student interfaces. No further dependency changes were made.
+`/student/next` now has a dedicated read-only component: nearest go assignment,
+today/future/total counts, all/today/7-day/30-day filters, responsive cards, native
+details dialog, refresh feedback, and distinct loading/error/global-empty versus
+filtered-empty states. Bus names, dates, times and an expandable support reference
+come from the existing caller-scoped API; no driver/fare/arrival status is inferred.
+
+The page calls my-upcoming with type=go and no longer fetches return confirmations
+or contains confirmation mutations. Return features remain paused. The existing
+18:00 same-day visibility rule is preserved and shared with StudentHome through
+student-rides.mjs. Damascus dates/formatting and inclusive day windows are tested.
+A minute clock updates the cutoff without a reload; midnight changes refetch.
+Requests are aborted on navigation/account/date/refresh changes. Displayed snapshots
+and modal selections are keyed to the caller/date/refresh, avoiding stale-account
+data and reopened stale dialogs. Native modal focus/Escape/scroll restoration is
+implemented; interface acceptance remains for the owner, not the agent.
+
+Validation: 88 local JavaScript tests passed; targeted JSX/MJS lint passed; the
+isolated production build passed on Next.js 15.5.31 and the installed patched
+dependency tree. New tests cover cutoff/order parity with home, year-boundary
+filters, invalid schedule exclusion, timezone-independent display, and the actual
+read service's caller/day/type filters under a one-row response cap using fictional
+records. No browser, real-data operation, SQL, migration or deployment was run.
+Manual acceptance: compare the nearest trip to home, exercise period filters and
+clear empty filters, open/close details (including Escape), refresh, and inspect
+mobile layout. A no-assignment account should show the booking CTA if available.
+
 ## Final minimatch patch follow-up - 20 December 2026
 
 The owner's install/audit confirms the Tailwind update removed tar. Local lock

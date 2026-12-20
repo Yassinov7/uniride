@@ -18,6 +18,7 @@ export const navigation = {
         { href: '/student/history', name: 'سجل الرحلات', icon: 'history', group: 'رحلاتي', description: 'استعراض الرحلات السابقة' },
         { href: '/student/wallet', name: 'محفظتي', icon: 'wallet', group: 'حسابي', description: 'الرصيد الحالي' },
         { href: '/student/wallet/history', name: 'الحركات المالية', icon: 'history', group: 'حسابي', description: 'الدفعات وأجور الرحلات' },
+        { href: '/student/wallet/payment', name: 'الدفع الإلكتروني', icon: 'payment', group: 'حسابي', description: 'شحن المحفظة عبر شام كاش' },
         { href: '/student/profile', name: 'الملف الشخصي', icon: 'users', group: 'حسابي', description: 'مراجعة بيانات حسابك' },
     ],
 };

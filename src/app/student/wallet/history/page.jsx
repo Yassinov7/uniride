@@ -1,2 +1,2 @@
-import TransactionHistory from '@/components/TransactionHistory';
-export default function Page() { return <TransactionHistory />; }
+import StudentWallet from '@/components/StudentWallet';
+export default function Page() { return <StudentWallet history />; }

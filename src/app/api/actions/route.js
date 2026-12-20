@@ -1,6 +1,7 @@
 import { authenticate, apiError } from '@/lib/server/auth';
 import { badRequest } from '@/lib/server/data.mjs';
 import { executeAction } from '@/lib/server/actions.mjs';
+import { changeOwnPassword } from '@/lib/server/profile-password.mjs';
 export const dynamic = 'force-dynamic';
 
 async function readBody(request) {
@@ -30,7 +31,12 @@ export async function POST(request) {
         const body = JSON.parse(raw);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw badRequest('الطلب غير صالح');
         const { db, user } = await authenticate(request);
-        const result = await executeAction(db, user, body);
+        const result = await executeAction(db, user, body, {
+            changePassword: password => changeOwnPassword({
+                url: process.env.NEXT_PUBLIC_SUPABASE_URL, apiKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+                token: request.headers.get('authorization').slice(7), userId: user.id, password,
+            }),
+        });
         return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
     } catch (error) {
         if (error instanceof SyntaxError) return apiError(badRequest('صيغة الطلب غير صالحة'));

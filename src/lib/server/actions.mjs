@@ -1,4 +1,5 @@
 import { badRequest, dateValue } from './data.mjs';
+import { profileError, passwordError } from '../student-profile.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FINANCIAL = new Set(['create-go', 'create-return', 'add-student', 'remove-student', 'transfer-student', 'adjust-wallet', 'delete-ride', 'update-ride']);
 
@@ -7,7 +8,7 @@ function text(value, max = 200) {
     return value.trim();
 }
 
-export async function executeAction(db, user, { action, payload: p, key }) {
+export async function executeAction(db, user, { action, payload: p, key }, { changePassword } = {}) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
     const admin = user.role === 'admin';
 
@@ -25,6 +26,13 @@ export async function executeAction(db, user, { action, payload: p, key }) {
         return { data };
     }
 
+    if (action === 'password-change') {
+        if (Object.keys(p).some(key => key !== 'password')) throw badRequest('حقول غير مسموحة.');
+        const error = passwordError(p.password);
+        if (error) throw badRequest(error);
+        if (!changePassword) throw Object.assign(new Error('خدمة تغيير كلمة المرور غير متاحة حالياً.'), { status: 503 });
+        return changePassword(p.password);
+    }
     let query;
     if (action === 'request-create') {
         if (user.role !== 'student' || !UUID.test(p.group_id || '') || !Array.isArray(p.dates) || !p.dates.length || p.dates.length > 7) throw badRequest('طلب الحجز غير صالح');
@@ -58,9 +66,9 @@ export async function executeAction(db, user, { action, payload: p, key }) {
     } else if (action === 'profile-update') {
         const allowed = ['full_name', 'gender', 'phone', 'university_id', 'location_id'];
         if (Object.keys(p).some(k => !allowed.includes(k))) throw badRequest('حقول غير مسموحة');
-        if (!['male', 'female'].includes(p.gender)) throw badRequest('الجنس غير صالح');
-        if (typeof p.phone !== 'string' || p.phone.length > 40) throw badRequest('رقم الهاتف غير صالح');
-        query = db.from('profiles').update({ full_name: text(p.full_name), phone: p.phone.trim(), gender: p.gender, university_id: p.university_id, location_id: p.location_id }).eq('id', user.id).select('id');
+        const error = profileError(p);
+        if (error) throw badRequest(error);
+        query = db.from('profiles').update({ full_name: text(p.full_name), phone: p.phone.trim(), gender: p.gender, university_id: p.university_id, location_id: p.location_id }).eq('id', user.id).select('id,full_name,phone,gender,university_id,location_id');
     } else if (action === 'reference-save' || action === 'reference-delete') {
         if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
         if (!['buses', 'universities', 'locations'].includes(p.table)) throw badRequest('الجدول غير صالح');

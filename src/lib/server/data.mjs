@@ -201,10 +201,19 @@ export async function readData(db, user, resource, params) {
 
     if (resource === 'my-rides' || resource === 'my-upcoming') {
         const upcoming = resource === 'my-upcoming';
+        const type = params.get('type') || '';
+        const when = upcoming ? '' : params.get('when') || '';
+        if (type && !['go', 'return'].includes(type)) throw badRequest('نوع الرحلة غير صالح');
+        if (when && !['past', 'today', 'future'].includes(when)) throw badRequest('تصفية الموعد غير صالحة');
+        const today = when ? dateValue(params.get('date'), true) : '';
         const make = () => {
             let q = db.from('ride_students').select('ride_id,ride:rides!inner(id,date,time,route_type,buses(name))', { count: 'exact' }).eq('student_id', user.id);
             if (upcoming) q = q.gte('ride.date', dateValue(params.get('date'), true));
-            if (params.get('type')) q = q.eq('ride.route_type', params.get('type'));
+            else q = dateRange(q, params, 'ride.date');
+            if (type) q = q.eq('ride.route_type', type);
+            if (when === 'past') q = q.lt('ride.date', today);
+            if (when === 'today') q = q.eq('ride.date', today);
+            if (when === 'future') q = q.gt('ride.date', today);
             return q.order('date', { referencedTable: 'ride', ascending: upcoming })
                 .order('time', { referencedTable: 'ride', ascending: upcoming })
                 .order('ride(date)', { ascending: upcoming }).order('ride(time)', { ascending: upcoming }).order('ride_id');

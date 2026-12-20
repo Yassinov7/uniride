@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Phone, MessageCircleDashed } from 'lucide-react';
+import SupervisorCard from '@/components/SupervisorCard';
 
 export default function Register() {
     const router = useRouter();
@@ -81,29 +81,7 @@ export default function Register() {
                 </div>
 
                 {/* بطاقة التواصل */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg px-5 py-4 mt-6 shadow text-right space-y-3">
-                    <div>
-                        <h2 className="font-bold text-blue-800 text-lg mb-1">📞 تواصل مع المشرف</h2>
-                        <p className="text-sm text-gray-600">
-                            هل تواجه صعوبة في إنشاء الحساب؟ تواصل معنا مباشرة.
-                        </p>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <a
-                            href="tel:+963984872471"
-                            className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                        >
-                            <Phone size={18} /> الاتصال
-                        </a>
-                        <a
-                            href={`https://wa.me/963984872471?text=${encodeURIComponent("مرحبًا، أواجه مشكلة في إنشاء حساب في UniRide.")}`}
-                            target="_blank"
-                            className="flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition"
-                        >
-                            <MessageCircleDashed size={18} /> واتساب
-                        </a>
-                    </div>
-                </div>
+                <SupervisorCard />
             </div>
         </div>
     );

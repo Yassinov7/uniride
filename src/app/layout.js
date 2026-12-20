@@ -25,17 +25,17 @@ export default function RootLayout({ children }) {
         <meta name="mobile-web-app-capable" content="yes" />
 
         {/* <!-- PWA Manifest --> */}
-        <link rel="manifest" href="/webmanifest.json" />
+        <link rel="manifest" href="/webmanifest.json?v=20261220" />
 
         {/* <!-- Favicons --> */}
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="shortcut icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261220" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261220" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261220" />
+        <link rel="shortcut icon" href="/favicon.ico?v=20261220" />
 
         {/* <!-- Windows Tiles --> */}
         <meta name="msapplication-TileColor" content="#2563eb" />
-        <meta name="msapplication-TileImage" content="/android-chrome-192x192.png" />
+        <meta name="msapplication-TileImage" content="/android-chrome-192x192.png?v=20261220" />
       </head>
 
 

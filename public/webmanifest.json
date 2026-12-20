@@ -1,28 +1,26 @@
 {
+  "id": "/auth-redirect",
   "name": "UniRide",
   "short_name": "UniRide",
-  "description": "نظام ذكي لتنظيم نقل الطلاب بين الجامعة والسكن",
+  "description": "رحلاتك الجامعية ومحفظتك وحجوزاتك في مكان واحد",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/auth-redirect",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
-  "orientation": "portrait",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "theme_color": "#2563eb",
   "background_color": "#eff6ff",
+  "categories": ["education", "travel"],
   "icons": [
-    {
-      "src": "/android-chrome-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/android-chrome-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    }
+    { "src": "/android-chrome-192x192.png?v=20261220", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/android-chrome-512x512.png?v=20261220", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "رحلاتي القادمة", "short_name": "رحلاتي", "url": "/student/next", "description": "مواعيد الرحلات المسجّل عليها" },
+    { "name": "حجز رحلة", "short_name": "حجز", "url": "/student/request", "description": "اختيار أيام الرحلات الجامعية" },
+    { "name": "الدفع الإلكتروني", "short_name": "الدفع", "url": "/student/wallet/payment", "description": "شحن المحفظة عبر شام كاش" }
   ],
   "prefer_related_applications": false
 }

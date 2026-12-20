@@ -25,6 +25,7 @@ function memoryDB(tables, cap = 1000) {
             gte(key, value) { filters.push(row => field(row, key) >= value); return this; },
             lte(key, value) { filters.push(row => field(row, key) <= value); return this; },
             lt(key, value) { filters.push(row => field(row, key) < value); return this; },
+            gt(key, value) { filters.push(row => field(row, key) > value); return this; },
             ilike(key, pattern) { const needle = pattern.slice(1, -1).toLowerCase(); filters.push(row => String(field(row, key)).toLowerCase().includes(needle)); return this; },
             order(key, options = {}) { if (!options.referencedTable) order.push([key.replace(/\((\w+)\)/, '.$1'), options.ascending !== false]); return this; },
             range(start, end) { range = [start, end]; return this; },
@@ -96,6 +97,56 @@ test('student timing read returns saved values only for their own approved days 
     assert.deepEqual(result.data.map(row => row.id), ['a']);
     assert.deepEqual(result.data[0].ride_request_timings, saved);
     assert.ok(db.calls.every(call => call.columns.includes('ride_request_timings(go_time,return_time)')));
+});
+
+test('upcoming go reads are scoped to the caller and requested day even with a foreign student parameter', async () => {
+    const make = (id, student_id, date, route_type = 'go') => ({ ride_id: id, student_id, ride: { id, date, time: '07:00:00', route_type, buses: { name: 'Fictional bus' } } });
+    const db = memoryDB({ ride_students: [
+        make('tomorrow', student.id, '2026-12-21'),
+        make('today', student.id, '2026-12-20'),
+        make('old', student.id, '2026-12-19'),
+        make('return', student.id, '2026-12-20', 'return'),
+        make('foreign', 'other-student', '2026-12-20'),
+    ] }, 1);
+    const result = await readData(db, student, 'my-upcoming', params({ date: '2026-12-20', type: 'go', student_id: 'other-student' }));
+    assert.deepEqual(result.data.map(ride => ride.id), ['today', 'tomorrow']);
+    assert.ok(result.data.every(ride => ride.route_type === 'go'));
+});
+
+test('student ride history filters date/type before counting and paging, scoped to the caller', async () => {
+    const make = (id, student_id = student.id, date = '2026-12-10', route_type = 'go') => ({ ride_id: id, student_id, ride: { id, date, time: '07:00:00', route_type } });
+    const matches = Array.from({ length: 60 }, (_, index) => make(`matching-${String(index).padStart(3, '0')}`));
+    const db = memoryDB({ ride_students: [...matches, make('foreign', 'other-student'), make('return', student.id, '2026-12-10', 'return'), make('old', student.id, '2026-12-09'), make('later', student.id, '2026-12-11')] });
+    const filters = { start: '2026-12-10', end: '2026-12-10', type: 'go', student_id: 'other-student' };
+    const first = await readData(db, student, 'my-rides', params(filters));
+    const second = await readData(db, student, 'my-rides', params({ ...filters, page: '1' }));
+    assert.equal(first.count, 60);
+    assert.equal(first.data.length, 50);
+    assert.equal(second.count, 60);
+    assert.deepEqual(second.data.map(ride => ride.id), matches.slice(50).map(row => row.ride_id));
+    assert.equal(new Set([...first.data, ...second.data].map(ride => ride.id)).size, 60);
+});
+
+test('ride history day filters use calendar boundaries and keep historical return records readable', async () => {
+    const db = memoryDB({ ride_students: [
+        { ride_id: 'past', student_id: student.id, ride: { id: 'past', date: '2026-12-19', time: '07:00:00', route_type: 'return' } },
+        { ride_id: 'today', student_id: student.id, ride: { id: 'today', date: '2026-12-20', time: '07:00:00', route_type: 'go' } },
+        { ride_id: 'future', student_id: student.id, ride: { id: 'future', date: '2026-12-21', time: '07:00:00', route_type: 'go' } },
+    ] });
+    for (const when of ['past', 'today', 'future']) {
+        const result = await readData(db, student, 'my-rides', params({ when, date: '2026-12-20' }));
+        assert.deepEqual(result.data.map(ride => ride.id), [when]);
+    }
+    const all = await readData(db, student, 'my-rides', params({}));
+    assert.equal(all.count, 3);
+    assert.equal(all.data.at(-1).route_type, 'return');
+});
+
+test('ride history rejects invalid ranges, missing reference dates and unsupported filter values', async () => {
+    const db = memoryDB({});
+    for (const filter of [{ start: '2026-12-20', end: '2026-12-19' }, { start: '2026-02-30' }, { type: 'unknown' }, { when: 'completed' }, { when: 'today' }]) {
+        await assert.rejects(readData(db, student, 'my-rides', params(filter)), { status: 400 });
+    }
 });
 
 test('student transaction query ignores supplied foreign student IDs', async () => {
