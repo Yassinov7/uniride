@@ -1,4 +1,5 @@
 'use client';
+import StudentRideStops from '@/components/StudentRideStops';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { BusFront, CalendarDays, Clock3, X, ArrowLeft } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function StudentRideDialog({ ride, onClose, context = 'upcoming' 
     }, []);
     return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onClose(); }} aria-labelledby="student-ride-title" dir="rtl" className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] max-w-lg overflow-y-auto rounded-3xl border-0 bg-white p-0 text-right text-slate-800 shadow-2xl backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white p-5"><div className="flex items-center gap-3"><span className="rounded-2xl bg-blue-50 p-3 text-blue-600"><BusFront size={22} /></span><div><h2 id="student-ride-title" className="font-bold">{historical ? 'تفاصيل الرحلة المسجّلة' : 'تفاصيل رحلة الذهاب'}</h2><p className="mt-1 text-xs text-slate-500">{historical ? 'بيانات الرحلة في سجلك' : 'موعدك المسجّل لدى الإدارة'}</p></div></div><button autoFocus type="button" onClick={onClose} aria-label="إغلاق تفاصيل الرحلة" className="rounded-xl p-3 text-slate-400 hover:bg-slate-50"><X size={20} /></button></header>
-        <div className="space-y-5 p-5"><span className={`inline-flex rounded-lg px-3 py-2 text-xs font-medium ${historical ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>{historical ? 'بيانات مسجّلة' : 'مسجّل على الرحلة'}</span><dl className="space-y-3">{[
+        <div className="space-y-5 p-5"><span className={`inline-flex rounded-lg px-3 py-2 text-xs font-medium ${historical ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>{historical ? 'بيانات مسجّلة' : 'مسجّل على الرحلة'}</span><StudentRideStops key={ride.id} rideId={ride.id} type={ride.route_type} /><dl className="space-y-3">{[
             ...(historical ? [{ label: 'نوع الرحلة', value: rideTypeLabel(ride.route_type), Icon: BusFront }] : []),
             { label: 'التاريخ', value: rideDateLabel(ride.date), Icon: CalendarDays },
             { label: historical ? 'الموعد المسجّل' : 'موعد الذهاب', value: rideTimeLabel(ride), Icon: Clock3 },

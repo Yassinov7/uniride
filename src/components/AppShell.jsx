@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { X, LogOut, LayoutDashboard, BusFront, Route, Users, MapPin, University, Wallet, History, CreditCard, ClipboardList } from 'lucide-react';
+import { X, LogOut, LayoutDashboard, BusFront, Route, Users, MapPin, University, Wallet, History, CreditCard, Info, CircleHelp, ClipboardList } from 'lucide-react';
 import CommonHeader from '@/components/CommonHeader';
+import WaslaBranding from '@/components/WaslaBranding';
 import SidebarLink from '@/components/SidebarLink';
 import useLogout from '@/hooks/useLogout';
 import { activeNavigation, navigation } from '@/lib/navigation.mjs';
 
-const icons = { payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
+const icons = { info: Info, help: CircleHelp, payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
 
 function Drawer({ children, onClose }) {
     const ref = useRef(null);
@@ -34,5 +35,5 @@ export default function AppShell({ role, children }) {
     const menu = <><nav aria-label={role === 'admin' ? 'التنقل في الإدارة' : 'التنقل في حساب الطالب'} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
         {[...new Set(navigation[role].map(item => item.group))].map(group => <div key={group}><p className="mb-2 px-3 text-[11px] font-semibold text-slate-400">{group}</p><div className="space-y-1">{navigation[role].filter(item => item.group === group).map(item => { const Icon = icons[item.icon]; return <SidebarLink key={item.href} href={item.href} icon={<Icon size={18} />} label={item.name} active={current?.href === item.href} closeDrawer={close} />; })}</div></div>)}
     </nav><div className="shrink-0 border-t border-slate-100 p-3"><button type="button" onClick={() => { close(); void logout(); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-red-500 hover:bg-red-50"><LogOut size={18} />تسجيل الخروج</button></div></>;
-    return <div className="min-h-dvh bg-slate-50" dir="rtl"><a href="#app-content" className="sr-only z-50 rounded-lg bg-white p-3 focus:not-sr-only focus:fixed focus:right-4 focus:top-4">تجاوز إلى المحتوى</a><CommonHeader onMenuClick={() => setOpen(true)} menuOpen={open} title={current?.name || 'UniRide'} /><div className="mx-auto flex max-w-[100rem] items-start"><aside className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-4.5rem-env(safe-area-inset-top))] w-60 shrink-0 flex-col border-l border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:flex">{menu}</aside><main id="app-content" tabIndex={-1} className="min-w-0 flex-1 px-1 py-4 outline-none sm:px-4 sm:py-6">{children}</main></div>{open && <Drawer onClose={close}>{menu}</Drawer>}</div>;
+    return <div className="min-h-dvh bg-slate-50" dir="rtl"><a href="#app-content" className="sr-only z-50 rounded-lg bg-white p-3 focus:not-sr-only focus:fixed focus:right-4 focus:top-4">تجاوز إلى المحتوى</a><CommonHeader onMenuClick={() => setOpen(true)} menuOpen={open} title={current?.name || 'UniRide'} /><div className="mx-auto flex max-w-[100rem] items-start"><aside className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] hidden h-[calc(100dvh-4.5rem-env(safe-area-inset-top))] w-60 shrink-0 flex-col border-l border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:flex">{menu}</aside><main id="app-content" tabIndex={-1} className="min-w-0 flex-1 px-1 py-4 outline-none sm:px-4 sm:py-6">{children}<footer className="mx-auto flex max-w-6xl justify-center border-t border-slate-200 px-4 py-6"><WaslaBranding compact href={`/${role}/about`} /></footer></main></div>{open && <Drawer onClose={close}>{menu}</Drawer>}</div>;
 }

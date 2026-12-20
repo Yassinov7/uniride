@@ -62,3 +62,13 @@ Supabase بالقراءة فقط. اختبارات PostgreSQL المعزولة �
 لم تُنفَّذ؛ لذلك لا ندّعي اختبار الحسابات المالية أو المعاملات فعليًا في PostgreSQL.
 **لا تشغّل ملفات `tests/*.sql` على مشروع الإنتاج**؛ تحتوي تجهيزات وعمليات تجريبية.
 لا يُطبَّق شيء بمجرد عمل commit، وهذه الملفات يدوية وليست ضمن ترحيلات CLI التلقائية.
+
+
+## Return v2 (new, after installed v1)
+
+See [RETURN_V2_README.md](RETURN_V2_README.md). Do not rerun previous migrations.
+
+
+## Return planning v3 (new, after installed v2)
+
+See [RETURN_PLANNING_V3_README.md](RETURN_PLANNING_V3_README.md). Run only the new v3 file; do not rerun v1/v2.

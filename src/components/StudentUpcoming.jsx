@@ -75,7 +75,7 @@ export default function StudentUpcoming() {
                             </section>
                         </>}
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-100 p-4"><div className="space-y-1 text-xs leading-6 text-slate-500"><p>تظل رحلة اليوم ظاهرة حتى السادسة مساءً بتوقيت دمشق.</p>{!loading && !error && snapshot.receivedAt && <p>آخر تحديث: {new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true }).format(snapshot.receivedAt)}</p>}</div><Link href="/student/history" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-blue-600"><History size={16} />سجل الرحلات<ArrowLeft size={15} /></Link></footer>
+        <Link href="/student/return" className="flex min-h-12 items-center justify-center rounded-xl bg-emerald-50 px-4 text-sm font-semibold text-emerald-800">عودة اليوم وتأكيد انتهاء الدوام</Link><footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-100 p-4"><div className="space-y-1 text-xs leading-6 text-slate-500"><p>تظل رحلة اليوم ظاهرة حتى السادسة مساءً بتوقيت دمشق.</p>{!loading && !error && snapshot.receivedAt && <p>آخر تحديث: {new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true }).format(snapshot.receivedAt)}</p>}</div><Link href="/student/history" className="flex min-h-11 items-center gap-2 text-xs font-semibold text-blue-600"><History size={16} />سجل الرحلات<ArrowLeft size={15} /></Link></footer>
         {activeRide && <StudentRideDialog key={activeRide.id} ride={activeRide} onClose={() => setSelection(null)} />}
     </div>;
 }

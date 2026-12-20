@@ -1,5 +1,135 @@
 # UniRide data access upgrade — 19 December 2026
 
+## Shared form controls, About/Guide and WASLA attribution - 20 December 2026
+
+Replaced 16 native date inputs and 20 dropdowns across 13 admin/student files with
+shared DatePicker/ModernSelect components, keeping existing values, handlers,
+disabled/required/min/max/name semantics and native form serialization. The hidden
+native controls dispatch native change/input events; there are no business API or
+database changes. Date-only ISO values remain date-only, with UTC calendar
+arithmetic and Damascus Today shortcut. Searchable dropdowns skip disabled choices;
+calendar navigation supports arrows and direct month/year/date entry including
+Arabic digits. Native modal popups support nested dialogs, Escape and focus return.
+Admin custom trip modal yields keyboard ownership while a control dialog is open.
+Scrollbars are thin/visible rather than globally hidden; native time fields and
+checkbox accents share the app styling. No dependency was added.
+
+Added /about and /guide plus admin/student equivalents inside their existing
+shells. Guide content is role-specific; public copy contains student instructions
+only and no private records. About gets version from package metadata, keeps the
+UniRide van icon primary, marks private authorized access and uses a secondary
+Developed by WASLA attribution. Supplied WASLA assets retain colors/aspect ratio;
+no ownership, legal entity or public-download claim was added. Guest pages link
+to About/Guide, dashboard navigation includes Help, and shell footer has a small
+reusable WASLA credit. Existing role/data guards were not changed.
+
+WASLA website review could not retrieve waslasystems.com via either web engine,
+browser route or host DNS. No Tasawuq wording was verified or quoted. The proposed
+Arabic/English project listing and restricted-access CTA guidance are saved in
+docs/WASLA_UNIRIDE_LISTING.md; no external site was modified or published.
+
+Validation: lint completed with no warnings or errors. 124 local JavaScript tests passed, including Gregorian/leap dates,
+ISO min/max, Arabic digits, year transitions and dropdown keyboard selection.
+Production build passed (38 routes). Manual UI acceptance remains with the owner:
+filter dates/selects, required fields, disabled choices, Escape/keyboard behavior,
+pickers inside dialogs, mobile sizing, and About/Guide navigation. No app UI test,
+real write, migration or deployment was performed for this change.
+
+## Advance return planning (new v3 migration) - 20 December 2026
+
+Owner reports v2 applied and requested the next phase, with no deployment before
+18:00. No agent deployment, migration application, browser operation or live write
+was performed. Previously applied v1/v2 SQL files were read only and not edited.
+
+Added /admin/rides/returnplanning and linked it in navigation and direct-return
+creation. Students now have an account-keyed planning section in home/return pages:
+eligible approved/assigned booking days and actual go days across the next 30 days,
+existing booking return_time as baseline, and an explicit per-day finish preference
+without changing go timing. Own plan information excludes other students' records.
+Unknown campus arrival remains unknown rather than copying departure time.
+
+Admins filter candidates by date/name/university/finish time, reserve a bus and
+students in a draft, record campus estimates, revise/cancel, and explicitly select
+confirmed ready students for final dispatch on the service date. Changed finish,
+university or eligibility is marked for review and rejected at dispatch until
+the draft is reviewed and saved again. Version checks prevent stale admin edits.
+Partial dispatch releases the remaining draft reservations and clearly warns that
+those students need another plan/distribution; the bus is then used for that day.
+
+Separate migration supabase/manual/20261220_return_planning_v3.sql adds preferences,
+draft plans and member snapshots with RLS and no direct client writes. Its RPC
+shares the v1/v2 operation lock and retry ledger, locks relevant profile/timing/bus
+records, and atomically releases reservations and calls v2 return creation. Failed
+dispatch rolls everything back. Updated core guards prevent manual assignment from
+bypassing draft reservations. No new money operation or historical backfill exists.
+All dates use Damascus server day; horizon is today through +30 inclusive, and
+planned departure is after 08:00 to align with confirmation opening. No scheduler,
+automatic final assignment, or cancellation/refund of bookings was added.
+
+Local validation includes 121 JavaScript tests, caller isolation, low API caps,
+snapshot changes, precise time comparison, payload/role/version checks, and unknown
+acknowledgement retry identity. SQL integration suite is
+tests/return-planning-postgres.sql for a fresh empty uniride_test_* database only;
+PostgreSQL is unavailable locally, so this SQL suite was not executed. Instructions
+and manual acceptance are in supabase/manual/RETURN_PLANNING_V3_README.md.
+Full lint passed without errors/warnings and the production build passed (32
+pages). The planning-specific suite was repeated after the final 08:00 opening
+alignment; all 11 planning tests passed. No deploy was performed.
+
+## Return phase 1 and university arrival estimates - 20 December 2026
+
+Reactivated student/admin return navigation. Student home embeds the same
+account-scoped return panel as /student/return; upcoming rides links to it too.
+Server date and confirmation eligibility come from Damascus time, not device
+timezone or supplied student IDs. The page distinguishes unavailable/early/closed,
+ready, confirmed-waiting and actually assigned. It polls while visible and refreshes
+on foreground; SQL remains authoritative at the 08:00/18:00 and midnight boundaries.
+
+Admin return creation lists eligible confirmed students, deduplicates them and
+excludes already assigned students. It supports name/university filters, selection
+across filters, capacity display and optional per-university ETA/note. Day rollover
+clears selections. Unknown outcomes freeze the request for retry with the same
+operation identity; malformed acknowledgements do not release that identity.
+Return add/remove controls have no financial option; server and SQL reject return
+charge/refund flags. Existing go debit/refund contracts remain covered by tests.
+
+Shared ETA editing works for both go and return trips from admin ride details.
+Student ride details show the estimates and highlight their current university;
+assigned-return home/page panels show that university's pickup estimate. Missing
+estimates remain explicitly unknown. Times are same-day Damascus wall-clock values,
+ordered at/after departure; overnight estimates and historical edits are rejected.
+No live tracking or prior-day completion status is inferred.
+
+NEW separate migration: supabase/manual/20261220_return_and_university_stops.sql.
+The previously applied installer was not edited. It adds the ETA table, secure
+confirmation RPC/read policy and updates the existing admin function atomically,
+retaining its operation ledger and go financial behavior. Existing business data
+is not backfilled or rewritten. It closes direct candidate writes and validates
+eligibility, return capacity, bus reuse, duplicate assignments, financial flags
+and ETA university membership in PostgreSQL. SQL approval/deployment instructions
+are in supabase/manual/RETURN_V2_README.md.
+
+This delivery is phase 1. Advance return planning based on approved booking
+return_time, draft schedules and any automatic assignment remain phase 2.
+Local JavaScript tests cover clock boundaries, isolation, low API caps, no invented
+ETAs, financial flag refusal and retry identity. The dedicated disposable SQL suite
+is tests/return-v2-postgres.sql; no psql/PostgreSQL runtime is installed here, so SQL
+integration was not run and no live migration, business write or UI test occurred.
+Final validation: 110/110 local JavaScript tests passed; full lint passed with
+zero errors/warnings; isolated production build passed (31 pages, exit 0).
+
+## Review of owner's install-page improvements - 20 December 2026
+
+Retained the owner's shared root PWAInstallProvider and reusable InstallContent.
+Added synchronous protection against repeated native install prompts, kept a
+confirmed appinstalled event from being overwritten by browser display-mode
+changes, and distinguished an installed app from currently running standalone.
+Header install links now keep admin/student users inside their existing shell.
+Added direct iOS/Android instruction anchors, nearby copy feedback and consistent
+versioned icon URLs. No database or migration change was needed. As requested,
+no automated tests, lint, build, browser interaction or deployment was performed
+for this review. Return activation remains a separate next task.
+
 ## Student profile, shared contact cards and manifest - 20 December 2026
 
 Electronic payment is now an independent student navigation entry with a credit

@@ -1,7 +1,10 @@
 import { badRequest, dateValue } from './data.mjs';
 import { profileError, passwordError } from '../student-profile.mjs';
+import { stopsError } from '../return-rides.mjs';
+import { requireReturnSetup, returnSetupError } from './return-data.mjs';
+import { PLANNING_ACTIONS, executePlanningAction } from './planning-actions.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FINANCIAL = new Set(['create-go', 'create-return', 'add-student', 'remove-student', 'transfer-student', 'adjust-wallet', 'delete-ride', 'update-ride']);
+const FINANCIAL = new Set(['create-go', 'create-return', 'add-student', 'remove-student', 'transfer-student', 'adjust-wallet', 'delete-ride', 'update-ride', 'set-ride-stops']);
 
 function text(value, max = 200) {
     if (typeof value !== 'string' || !value.trim() || value.length > max) throw badRequest('قيمة نصية غير صالحة');
@@ -11,11 +14,26 @@ function text(value, max = 200) {
 export async function executeAction(db, user, { action, payload: p, key }, { changePassword } = {}) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
     const admin = user.role === 'admin';
+    if (PLANNING_ACTIONS.has(action)) return executePlanningAction(db, user, { action, payload: p, key });
 
     if (FINANCIAL.has(action)) {
         if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
         if (action === 'adjust-wallet' && (!UUID.test(p.student_id || '') || typeof p.amount !== 'number' || !Number.isFinite(p.amount) || p.amount === 0 || Math.abs(p.amount) > 1000000000 || (p.description !== undefined && (typeof p.description !== 'string' || p.description.length > 500)))) throw badRequest('بيانات العملية المالية غير صحيحة. راجع الطالب والمبلغ والوصف.');
         if (!UUID.test(key || '')) throw badRequest('معرّف العملية غير صالح');
+        if (action === 'create-return' || action === 'set-ride-stops') {
+            const error = stopsError(p.stops === undefined ? [] : p.stops, action === 'create-return' ? p.time : undefined);
+            if (error) throw badRequest(error);
+            if (action === 'set-ride-stops' && (!UUID.test(p.ride_id || '') || !Array.isArray(p.stops))) throw badRequest('بيانات مواعيد الجامعات غير صالحة.');
+            await requireReturnSetup(db);
+        }
+        if (['add-student', 'remove-student', 'transfer-student', 'update-ride'].includes(action)) {
+            const { data: ride, error } = await db.from('rides').select('route_type').eq('id', p.ride_id).limit(1);
+            if (error) throw error;
+            if (ride?.[0]?.route_type === 'return') {
+                await requireReturnSetup(db);
+                if (p.charge || p.refund) throw badRequest('العودة دون خصم أو استرداد مالي.');
+            }
+        }
         const { data, error } = await db.rpc('uniride_admin_action_v1', { p_action: action, p_payload: p, p_key: key });
         if (error) {
             if (['PGRST202', '42883'].includes(error.code)) throw Object.assign(new Error('يلزم تثبيت ترقية العمليات الآمنة قبل تنفيذ هذه العملية.'), { status: 503, expose: true, code: 'FINANCIAL_SETUP_REQUIRED' });
@@ -33,6 +51,16 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
         if (!changePassword) throw Object.assign(new Error('خدمة تغيير كلمة المرور غير متاحة حالياً.'), { status: 503 });
         return changePassword(p.password);
     }
+    if (action === 'confirm-return') {
+        if (user.role !== 'student' || Object.keys(p).some(key => key !== 'date')) throw badRequest('طلب تأكيد العودة غير صالح.');
+        const date = dateValue(p.date, true);
+        const { data, error } = await db.rpc('uniride_confirm_return_v2', { p_date: date });
+        if (error) {
+            if (error.code === 'P0001') throw Object.assign(new Error(error.message), { status: 409 });
+            throw returnSetupError(error);
+        }
+        return { data };
+    }
     let query;
     if (action === 'request-create') {
         if (user.role !== 'student' || !UUID.test(p.group_id || '') || !Array.isArray(p.dates) || !p.dates.length || p.dates.length > 7) throw badRequest('طلب الحجز غير صالح');
@@ -49,14 +77,6 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
         if (ownError) throw ownError;
         if (own.length !== ids.length) throw Object.assign(new Error('بعض الطلبات غير متاحة للتعديل'), { status: 403 });
         query = db.from('ride_request_timings').upsert(p.timings.map(t => ({ request_id: t.request_id, go_time: t.go_time, return_time: t.return_time })), { onConflict: 'request_id' }).select('request_id');
-    } else if (action === 'confirm-return') {
-        const date = dateValue(p.date, true);
-        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-        if (user.role !== 'student' || date !== today) throw badRequest('تأكيد العودة متاح لليوم فقط');
-        const { data: existing, error: checkError } = await db.from('return_candidates').select('id').eq('student_id', user.id).eq('date', date).limit(1);
-        if (checkError) throw checkError;
-        if (existing.length) return { data: existing };
-        query = db.from('return_candidates').insert({ student_id: user.id, date }).select('id');
     } else if (action === 'request-status') {
         if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
         if (!UUID.test(p.group_id || '') || !['approved', 'rejected'].includes(p.status)) throw badRequest('حالة الطلب غير صالحة');

@@ -1,4 +1,6 @@
 'use client';
+import ModernSelect from '@/components/ui/ModernSelect';
+
 import { useEffect, useRef, useState } from 'react';
 import { apiData } from '@/lib/api';
 import { mutate } from '@/lib/mutations';
@@ -76,14 +78,14 @@ export default function RidesManagement() {
             showCancelButton: true,
             confirmButtonText: 'نعم، احذف',
             cancelButtonText: 'إلغاء',
-            input: 'checkbox',
+            input: selectedRide.route_type === 'go' ? 'checkbox' : undefined,
             inputPlaceholder: 'استرجاع الرصيد تلقائيًا للطالب',
         });
 
         if (!result.isConfirmed) return;
         setLoading(true);
 
-        const shouldRefund = result.value === 1;
+        const shouldRefund = selectedRide.route_type === 'go' && result.value === 1;
 
         try {
             await toast.promise(mutate('remove-student', { ride_id: selectedRide.id, student_id: student.student_id, refund: shouldRefund }), { loading: 'جارٍ تنفيذ العملية…', success: 'تمت إزالة الطالب', error: error => error.message || 'تعذّر إتمام العملية. حاول مجددًا.' }, { id: 'manage-ride-action', duration: 4000 });
@@ -140,7 +142,7 @@ export default function RidesManagement() {
     const handleAddStudentToRide = async (studentId, shouldCharge = false) => {
         setLoading(true);
         try {
-            await toast.promise(mutate('add-student', { ride_id: selectedRide.id, student_id: studentId, charge: shouldCharge }), { loading: 'جارٍ تنفيذ العملية…', success: 'تمت إضافة الطالب', error: error => error.message || 'تعذّر إتمام العملية. حاول مجددًا.' }, { id: 'manage-ride-action', duration: 4000 });
+            await toast.promise(mutate('add-student', { ride_id: selectedRide.id, student_id: studentId, charge: selectedRide.route_type === 'go' && shouldCharge }), { loading: 'جارٍ تنفيذ العملية…', success: 'تمت إضافة الطالب', error: error => error.message || 'تعذّر إتمام العملية. حاول مجددًا.' }, { id: 'manage-ride-action', duration: 4000 });
 
             fetchRides();
             setShowAddModal(false);
@@ -296,7 +298,7 @@ export default function RidesManagement() {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">الباص</label>
-                                <select
+                                <ModernSelect
                                     value={editForm.bus_id || ''}
                                     onChange={(e) => setEditForm({ ...editForm, bus_id: e.target.value })}
                                     className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -307,7 +309,7 @@ export default function RidesManagement() {
                                             {bus.name}
                                         </option>
                                     ))}
-                                </select>
+                                </ModernSelect>
                             </div>
 
                             <div className="flex justify-end gap-3 pt-4">
@@ -404,12 +406,12 @@ export default function RidesManagement() {
                                             >
                                                 <Plus size={14} /> إضافة فقط
                                             </button>
-                                            <button
+                                            {selectedRide.route_type === 'go' && (<button
                                                 onClick={() => handleAddStudentToRide(student.student_id, true)}
                                                 className="flex items-center gap-1 bg-orange-500 hover:bg-orange-600 text-white px-3 py-1 rounded text-sm font-medium transition"
                                             >
                                                 <Plus size={14} /> إضافة مع خصم
-                                            </button>
+                                            </button>)}
                                         </div>
                                     </li>
                                 ))

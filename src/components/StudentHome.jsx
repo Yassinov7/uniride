@@ -10,6 +10,7 @@ import { overviewClock, overviewRide, overviewBalance } from '@/lib/student-over
 import { groupRequests, requestStatus } from '@/lib/request-groups.mjs';
 import { walletMoney } from '@/lib/wallet-input.mjs';
 import SupportCard from '@/components/SupportCard';
+import StudentReturnPanel from '@/components/StudentReturnPanel';
 
 const pending = () => ({ loading: true, error: '', data: null });
 const initial = () => ({ wallet: pending(), rides: pending(), requests: pending() });
@@ -94,6 +95,6 @@ export default function StudentHome() {
             { href: '/student/wallet/history', title: 'الحركات المالية', detail: 'تابع الإضافات والخصومات', Icon: Wallet },
             { href: '/student/profile', title: 'ملفك الشخصي', detail: 'راجع بياناتك وحدّثها', Icon: UserRound },
         ].map(({ href, title, detail, Icon }) => <Link key={href} href={href} className="flex min-h-24 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-blue-300 focus-visible:outline-2 focus-visible:outline-blue-500"><span className="rounded-xl bg-blue-50 p-3 text-blue-600"><Icon size={20} /></span><div className="flex-1"><h3 className="text-sm font-semibold text-slate-800">{title}</h3><p className="mt-1 text-xs leading-6 text-slate-500">{detail}</p></div><ArrowLeft size={16} className="text-slate-400" /></Link>)}</div></section>
-        <SupportCard />
+        <StudentReturnPanel compact /><SupportCard />
     </div>;
 }

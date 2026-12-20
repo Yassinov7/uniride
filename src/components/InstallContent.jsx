@@ -38,12 +38,14 @@ export default function InstallContent({ internal = false }) {
     const {
         canInstall,
         installed,
+        standalone,
         busy,
         install: requestInstall
     } = usePWAInstall();
 
     const [message, setMessage] = useState('');
     const [url, setUrl] = useState('');
+    const [copyMessage, setCopyMessage] = useState('');
 
     const linkInput = useRef(null);
 
@@ -79,14 +81,14 @@ export default function InstallContent({ internal = false }) {
         try {
             await navigator.clipboard.writeText(url);
 
-            setMessage(
+            setCopyMessage(
                 'تم نسخ الرابط. افتحه في متصفح جهازك.'
             );
         } catch {
             linkInput.current?.focus();
             linkInput.current?.select();
 
-            setMessage(
+            setCopyMessage(
                 'تم تحديد الرابط. انسخه يدوياً وافتحه في متصفح جهازك.'
             );
         }
@@ -118,7 +120,7 @@ export default function InstallContent({ internal = false }) {
                 <section className="rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-sm sm:p-9">
 
                     <Image
-                        src="/android-chrome-192x192.png"
+                        src="/android-chrome-192x192.png?v=20261220"
                         alt="UniRide"
                         width={96}
                         height={96}
@@ -147,7 +149,7 @@ export default function InstallContent({ internal = false }) {
                         >
                             <CheckCircle2 size={20} />
 
-                            أنت تستخدم UniRide بوضع التطبيق بالفعل
+                            {standalone ? 'أنت تستخدم UniRide بوضع التطبيق بالفعل' : 'تم تثبيت UniRide. افتحه من أيقونته على جهازك.'}
                         </p>
                     ) : canInstall ? (
                         <button
@@ -183,13 +185,17 @@ export default function InstallContent({ internal = false }) {
                 </section>
 
                 {/* تعليمات التثبيت */}
+                <nav aria-label="اختيار تعليمات الجهاز" className="flex flex-wrap justify-center gap-3">
+                    <a href="#install-ios" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"><Share size={16} />خطوات آيفون وآيباد</a>
+                    <a href="#install-android" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"><Smartphone size={16} />خطوات أندرويد</a>
+                </nav>
                 <div
                     id="install-instructions"
                     className="grid scroll-mt-28 items-start gap-5 md:grid-cols-2"
                 >
 
                     {/* iOS */}
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <section id="install-ios" className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
 
                         <h2 className="flex items-center gap-3 text-lg font-bold text-slate-900">
                             <span className="rounded-xl bg-slate-100 p-3">
@@ -224,7 +230,7 @@ export default function InstallContent({ internal = false }) {
                     </section>
 
                     {/* Android */}
-                    <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <section id="install-android" className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
 
                         <h2 className="flex items-center gap-3 text-lg font-bold text-slate-900">
                             <span className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
@@ -309,6 +315,7 @@ export default function InstallContent({ internal = false }) {
                     </p>
                 </section>
 
+                {copyMessage && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm leading-7 text-blue-800">{copyMessage}</p>}
                 <p className="pb-2 text-center text-xs text-slate-400">
                     UniRide · رحلتك تبدأ من هنا
                 </p>

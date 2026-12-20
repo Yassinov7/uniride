@@ -147,11 +147,12 @@ test('login resumes only local destinations belonging to the verified role', () 
     assert.equal(sessionDestination('unknown', '/admin'), '/unauthorized');
 });
 
-test('sidebar highlights the most specific route and keeps return routes hidden', () => {
+test('sidebar highlights the most specific route and exposes the reactivated return routes', () => {
     assert.equal(activeNavigation('admin', '/admin/wallets/history').href, '/admin/wallets/history');
     assert.equal(activeNavigation('student', '/student/wallet/history').href, '/student/wallet/history');
     assert.equal(activeNavigation('admin', '/admin/manage').href, '/admin/manage');
-    assert.ok(Object.values(navigation).flat().every(item => !item.href.includes('return')));
+    assert.equal(activeNavigation('student', '/student/return').href, '/student/return');
+    assert.equal(activeNavigation('admin', '/admin/rides/createreturn').href, '/admin/rides/createreturn');
 });
 
 test('login errors are actionable without leaking raw service messages', () => {

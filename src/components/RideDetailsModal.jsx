@@ -1,4 +1,5 @@
 'use client';
+import RideStopsEditor from '@/components/RideStopsEditor';
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -23,6 +24,8 @@ export default function RideDetailsModal({ ride, onClose, onAdd, onTransfer, onR
         const focusable = () => Array.from(node.querySelectorAll('button:not(:disabled), input:not(:disabled), [tabindex="0"]'));
         focusable()[0]?.focus();
         const handleKey = event => {
+            // A native control dialog above this modal owns focus and Escape.
+            if (document.querySelector('dialog[open]')) return;
             // SweetAlert handles its own keyboard interaction when open.
             if (document.querySelector('.swal2-container')) return;
             if (event.key === 'Escape') { event.preventDefault(); close.current(); }
@@ -50,7 +53,7 @@ export default function RideDetailsModal({ ride, onClose, onAdd, onTransfer, onR
                 <button type="button" autoFocus onClick={onClose} aria-label="إغلاق تفاصيل الرحلة" className="rounded-xl p-3 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500"><X size={20} /></button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-                <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <RideStopsEditor key={ride.id} ride={ride} /><dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <div className="rounded-2xl bg-slate-50 p-3"><dt className="flex items-center gap-1.5 text-xs text-slate-500"><Clock3 size={14} />وقت الانطلاق</dt><dd dir="ltr" className="mt-2 text-right text-2xl font-bold tabular-nums">{ride.time?.slice(0, 5)}</dd></div>
                     <div className="rounded-2xl bg-slate-50 p-3"><dt className="flex items-center gap-1.5 text-xs text-slate-500"><CalendarDays size={14} />التاريخ</dt><dd className="mt-2 text-sm font-semibold">{dayjs(ride.date).locale('ar').format('dddd، D MMMM')}</dd><dd className="mt-1 text-xs text-slate-400">{ride.date}</dd></div>
                     <div className="col-span-2 flex items-center justify-between rounded-2xl bg-blue-50 p-3 sm:col-span-1 sm:block"><dt className="flex items-center gap-1.5 text-xs text-blue-600"><Users size={14} />الطلاب المسجلون</dt><dd className="text-2xl font-bold text-blue-700 sm:mt-2">{students.length}</dd></div>

@@ -1,4 +1,6 @@
 'use client';
+import DatePicker from '@/components/ui/DatePicker';
+
 import dayjs from 'dayjs';
 import { CalendarDays, ChevronRight, ChevronLeft, RefreshCw, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 
@@ -15,7 +17,7 @@ export default function ManageRideFilters({ date, routeType, setDate, setRouteTy
                 <label htmlFor="manage-ride-date" className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><CalendarDays size={16} />تاريخ الرحلة</label>
                 <div className="flex items-center gap-2">
                     <button type="button" aria-label="اليوم السابق" onClick={() => changeDay(-1)} className="min-h-11 rounded-xl border border-slate-200 p-3 hover:bg-slate-50"><ChevronRight size={18} /></button>
-                    <input id="manage-ride-date" type="date" value={date} required onChange={e => { if (e.target.value) setDate(e.target.value); }} className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <DatePicker id="manage-ride-date"  value={date} required onChange={e => { if (e.target.value) setDate(e.target.value); }} className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     <button type="button" aria-label="اليوم التالي" onClick={() => changeDay(1)} className="min-h-11 rounded-xl border border-slate-200 p-3 hover:bg-slate-50"><ChevronLeft size={18} /></button>
                 </div>
                 <div className="mt-2 flex gap-2">{[['اليوم', today], ['غدًا', dayjs().add(1, 'day').format('YYYY-MM-DD')]].map(([label, value]) => <button key={label} type="button" aria-pressed={date === value} onClick={() => setDate(value)} className={`min-h-9 rounded-lg px-3 text-xs font-medium ${date === value ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50'}`}>{label}</button>)}</div>

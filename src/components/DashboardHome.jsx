@@ -1,13 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BusFront, ClipboardList, Wallet, Users, MapPin, University, History, CreditCard, Route, AlertCircle, RefreshCw } from 'lucide-react';
+import { ArrowLeft, BusFront, ClipboardList, Wallet, Users, MapPin, University, History, CreditCard, Info, CircleHelp, Route, AlertCircle, RefreshCw } from 'lucide-react';
 import { useUserStore } from '@/store/userStore';
 import { navigation } from '@/lib/navigation.mjs';
 import { apiData } from '@/lib/api';
 import SupportCard from '@/components/SupportCard';
 
-const icons = { payment: CreditCard, bus: BusFront, requests: ClipboardList, wallet: Wallet, users: Users, location: MapPin, university: University, history: History, create: Route };
+const icons = { info: Info, help: CircleHelp, payment: CreditCard, bus: BusFront, requests: ClipboardList, wallet: Wallet, users: Users, location: MapPin, university: University, history: History, create: Route };
 
 export default function DashboardHome({ role }) {
     const user = useUserStore(state => state.user);

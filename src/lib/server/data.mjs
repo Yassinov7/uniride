@@ -1,5 +1,7 @@
 // Queries use the caller's JWT and existing RLS. No service-role credentials.
 export const PAGE_SIZE = 50;
+import { readReturnData } from './return-data.mjs';
+import { readPlanningData } from './return-planning-data.mjs';
 
 export function badRequest(message) {
     return Object.assign(new Error(message), { status: 400 });
@@ -70,6 +72,8 @@ export async function readData(db, user, resource, params) {
     const admin = user.role === 'admin';
     if (resource.startsWith('admin-') && !admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
     const page = pageValue(params.get('page') || '0');
+    if (['my-return-plans', 'admin-return-planning'].includes(resource)) return readPlanningData(db, user, resource, params);
+    if (['my-return', 'admin-return-board', 'admin-ride-stops', 'my-ride-stops'].includes(resource)) return readReturnData(db, user, resource, params);
 
     if (resource === 'options') {
         const [universities, locations, buses] = await Promise.all([
@@ -131,9 +135,10 @@ export async function readData(db, user, resource, params) {
 
     if (resource === 'admin-go-candidates' || resource === 'admin-return-candidates') {
         const date = dateValue(params.get('date'), true);
-        if (resource === 'admin-return-candidates') return { data: await allRows(() => db.from('return_candidates')
-            .select('id,student_id,profiles(full_name,gender,universities(name),locations(name))')
-            .eq('date', date).eq('assigned', false).order('id')) };
+        if (resource === 'admin-return-candidates') {
+            const board = await readReturnData(db, user, 'admin-return-board', params);
+            return { data: date === board.clock.date ? board.data : [] };
+        }
         const requests = await allRows(() => db.from('ride_requests')
             .select('id,student_id,date,profiles(full_name,gender,universities(name),locations(name,fare)),ride_request_timings(go_time)')
             .eq('date', date).eq('status', 'approved').order('id'));

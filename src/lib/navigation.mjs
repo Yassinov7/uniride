@@ -4,6 +4,8 @@ export const navigation = {
         { href: '/admin/requests', name: 'طلبات الحجز', icon: 'requests', group: 'الرحلات', description: 'مراجعة الطلبات واعتمادها' },
         { href: '/admin/manage', name: 'إدارة الرحلات', icon: 'bus', group: 'الرحلات', description: 'الرحلات والطلاب حسب اليوم' },
         { href: '/admin/rides/creatego', name: 'إنشاء رحلة ذهاب', icon: 'create', group: 'الرحلات', description: 'اختيار الباص وتوزيع الطلاب' },
+        { href: '/admin/rides/createreturn', name: 'توزيع العودة', icon: 'bus', group: 'الرحلات', description: 'توزيع الطلاب الجاهزين لعودة اليوم' },
+        { href: '/admin/rides/returnplanning', name: 'التخطيط المسبق للعودة', icon: 'create', group: 'الرحلات', description: 'مسودات حسب انتهاء دوام الطلاب' },
         { href: '/admin/users', name: 'الطلاب', icon: 'users', group: 'البيانات', description: 'بيانات الطلاب والبحث عنها' },
         { href: '/admin/buses', name: 'الباصات', icon: 'bus', group: 'البيانات', description: 'الباصات والسائقون' },
         { href: '/admin/locations', name: 'المناطق والأجور', icon: 'location', group: 'البيانات', description: 'مناطق الخدمة وأسعارها' },
@@ -15,6 +17,7 @@ export const navigation = {
         { href: '/student', name: 'الرئيسية', icon: 'home', group: 'مساحتك', description: 'كل ما تحتاجه في مكان واحد' },
         { href: '/student/request', name: 'حجز رحلة', icon: 'create', group: 'رحلاتي', description: 'إرسال طلب حجز جديد' },
         { href: '/student/next', name: 'رحلاتي القادمة', icon: 'bus', group: 'رحلاتي', description: 'المواعيد والحجوزات القادمة' },
+        { href: '/student/return', name: 'عودة اليوم', icon: 'bus', group: 'رحلاتي', description: 'تأكيد انتهاء الدوام وموعد باص العودة' },
         { href: '/student/history', name: 'سجل الرحلات', icon: 'history', group: 'رحلاتي', description: 'استعراض الرحلات السابقة' },
         { href: '/student/wallet', name: 'محفظتي', icon: 'wallet', group: 'حسابي', description: 'الرصيد الحالي' },
         { href: '/student/wallet/history', name: 'الحركات المالية', icon: 'history', group: 'حسابي', description: 'الدفعات وأجور الرحلات' },
@@ -22,6 +25,11 @@ export const navigation = {
         { href: '/student/profile', name: 'الملف الشخصي', icon: 'users', group: 'حسابي', description: 'مراجعة بيانات حسابك' },
     ],
 };
+
+for (const role of ['admin', 'student']) navigation[role].push(
+    { href: `/${role}/guide`, name: 'دليل الاستخدام', icon: 'help', group: 'المساعدة', description: 'خطوات استخدام التطبيق' },
+    { href: `/${role}/about`, name: 'عن التطبيق', icon: 'info', group: 'المساعدة', description: 'UniRide وتطوير وصلة' },
+);
 
 export function activeNavigation(role, pathname) {
     return (navigation[role] || []).filter(item => pathname === item.href || pathname.startsWith(item.href + '/'))

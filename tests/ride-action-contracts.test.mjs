@@ -7,6 +7,11 @@ const student = '00000000-0000-4000-8000-000000000002';
 const ride = '00000000-0000-4000-8000-000000000020';
 const target = '00000000-0000-4000-8000-000000000021';
 const key = '00000000-0000-4000-8000-000000000100';
+// Read-only preflight is allowed; SQL RPC remains the only write boundary.
+function from(table) {
+    assert.ok(['rides', 'ride_university_stops'].includes(table));
+    return { select() { return this; }, eq() { return this; }, limit() { return Promise.resolve({ data: table === 'rides' ? [{ route_type: 'go' }] : [], error: null }); } };
+}
 
 // These test the real server service's transport/authorization contract.
 // SQL arithmetic and rollback are covered separately by the PostgreSQL suite.
@@ -24,7 +29,7 @@ for (const [label, action, payload] of [
     test(`ride server contract: ${label}`, async () => {
         const calls = [];
         const db = {
-            from() { assert.fail('Must not split the operation into REST writes'); },
+            from,
             async rpc(name, args) { calls.push({ name, args }); return { data: { ride_id: ride }, error: null }; },
         };
         const input = structuredClone(payload);
@@ -39,7 +44,7 @@ for (const [label, action, payload] of [
 
 test('ride server failure responses distinguish conflict from unavailable migration', async () => {
     for (const [code, status] of [['P0001', 409], ['23505', 409], ['42883', 503], ['PGRST202', 503]]) {
-        const db = { async rpc() { return { error: { code, message: 'Test failure' } }; } };
+        const db = { from, async rpc() { return { error: { code, message: 'Test failure' } }; } };
         await assert.rejects(executeAction(db, actor, { action: 'transfer-student', payload: { ride_id: ride, student_id: student, to_ride_id: target }, key }), { status });
     }
 });

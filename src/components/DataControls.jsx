@@ -1,4 +1,6 @@
 'use client';
+import DatePicker from '@/components/ui/DatePicker';
+
 
 export function DataStatus({ loading, error, onRetry }) {
     if (loading) return <p role="status" className="rounded-lg bg-blue-50 p-4 text-blue-700">جاري تحميل البيانات…</p>;
@@ -19,7 +21,7 @@ export function Pagination({ page, pageSize = 50, count, loading, setPage }) {
 
 export function DateFilters({ start, end, setStart, setEnd }) {
     return <div className="grid sm:grid-cols-2 gap-3" dir="rtl">
-        <label className="text-sm">من تاريخ الإنشاء<input aria-label="من تاريخ الإنشاء" type="date" value={start} max={end || undefined} onChange={e => setStart(e.target.value)} className="block w-full rounded border p-2 mt-1" /></label>
-        <label className="text-sm">إلى تاريخ الإنشاء<input aria-label="إلى تاريخ الإنشاء" type="date" value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} className="block w-full rounded border p-2 mt-1" /></label>
+        <label className="text-sm">من تاريخ الإنشاء<DatePicker aria-label="من تاريخ الإنشاء"  value={start} max={end || undefined} onChange={e => setStart(e.target.value)} className="block w-full rounded border p-2 mt-1" /></label>
+        <label className="text-sm">إلى تاريخ الإنشاء<DatePicker aria-label="إلى تاريخ الإنشاء"  value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} className="block w-full rounded border p-2 mt-1" /></label>
     </div>;
 }

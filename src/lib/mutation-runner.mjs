@@ -1,3 +1,4 @@
+import { planningAcknowledged } from './return-planning.mjs';
 // Keep uncertain operations under the same key until a valid acknowledgement.
 export function createMutationRunner({ getSession, send, createKey = () => crypto.randomUUID() }) {
     const pending = new Map();
@@ -9,6 +10,10 @@ export function createMutationRunner({ getSession, send, createKey = () => crypt
         let key = pending.get(identity);
         if (!key) { key = createKey(); pending.set(identity, key); }
         const result = await send({ action, payload, key, token: session.access_token });
+        if (!planningAcknowledged(action, payload, result?.data)) throw new Error("تعذّر تأكيد نتيجة التخطيط. أعد الطلب نفسه.");
+        // Keep retry identity when a successful HTTP response lacks the RPC acknowledgement.
+        if (action === 'create-return' && (!Array.isArray(result?.data?.ride_ids) || result.data.ride_ids.length !== 1 || typeof result.data.ride_ids[0] !== 'string')) throw new Error('تعذّر تأكيد إنشاء العودة. أعد المحاولة بنفس الطلب.');
+        if (action === 'set-ride-stops' && result?.data?.ride_id !== payload.ride_id) throw new Error('تعذّر تأكيد حفظ المواعيد. أعد المحاولة بنفس البيانات.');
         if (action === 'adjust-wallet') {
             const balance = result?.data?.balance;
             if (!['number', 'string'].includes(typeof balance) || String(balance).trim() === '' || !Number.isFinite(Number(balance))) {
