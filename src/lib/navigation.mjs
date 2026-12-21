@@ -27,6 +27,7 @@ export const navigation = {
 };
 
 for (const role of ['admin', 'student']) navigation[role].push(
+    { href: `/${role}/notifications`, name: 'الإشعارات', icon: 'notifications', group: 'المساعدة', description: 'تحديثاتك وتفعيل إشعارات الجهاز' },
     { href: `/${role}/guide`, name: 'دليل الاستخدام', icon: 'help', group: 'المساعدة', description: 'خطوات استخدام التطبيق' },
     { href: `/${role}/about`, name: 'عن التطبيق', icon: 'info', group: 'المساعدة', description: 'UniRide وتطوير وصلة' },
 );

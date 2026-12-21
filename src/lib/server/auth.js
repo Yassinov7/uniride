@@ -19,6 +19,7 @@ export async function authenticate(request, { profileFields = 'id,role' } = {}) 
 
 export function apiError(error) {
     const status = error.status || 500;
+    if (error.code === 'NOTIFICATIONS_SETUP_REQUIRED') return Response.json({ error: 'الإشعارات غير مفعّلة على الخادم بعد. يمكنك متابعة استخدام التطبيق.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'RETURN_PLANNING_SETUP_REQUIRED') return Response.json({ error: 'التخطيط المسبق غير مفعّل بعد.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'RETURN_SETUP_REQUIRED') return Response.json({ error: 'ميزة العودة ومواعيد الجامعات تحتاج تطبيق الترحيل الجديد أولاً.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'FINANCIAL_SETUP_REQUIRED') return Response.json({ error: 'العمليات المالية غير مفعّلة بعد.', code: 'FINANCIAL_SETUP_REQUIRED' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });

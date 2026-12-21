@@ -1,4 +1,5 @@
 'use client';
+import { disableDevicePush } from '@/lib/push-client';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { useUserStore } from '@/store/userStore';
@@ -13,6 +14,7 @@ export default function useLogout() {
         busy.current = true;
         const id = toast.loading('جارٍ تسجيل الخروج…');
         try {
+            await disableDevicePush().catch(() => {});
             const { error } = await supabase.auth.signOut();
             if (error) throw error;
             useUserStore.getState().clearUser();

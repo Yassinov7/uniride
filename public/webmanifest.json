@@ -20,6 +20,7 @@
   "shortcuts": [
     { "name": "رحلاتي القادمة", "short_name": "رحلاتي", "url": "/student/next", "description": "مواعيد الرحلات المسجّل عليها" },
     { "name": "حجز رحلة", "short_name": "حجز", "url": "/student/request", "description": "اختيار أيام الرحلات الجامعية" },
+    { "name": "الاشعارات", "short_name": "الاشعارات", "url": "/student/notifications", "description": "الاشعارات المتعلقة بالرحلات" },
     { "name": "الدفع الإلكتروني", "short_name": "الدفع", "url": "/student/wallet/payment", "description": "شحن المحفظة عبر شام كاش" }
   ],
   "prefer_related_applications": false

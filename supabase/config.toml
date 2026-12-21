@@ -1,0 +1,3 @@
+[functions.push-dispatch]
+# This function uses its own high-entropy x-push-secret, checked before any DB call.
+verify_jwt = false

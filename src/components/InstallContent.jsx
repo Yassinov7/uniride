@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { usePWAInstall } from '@/components/PWAInstallProvider';
+import { useUserStore } from '@/store/userStore';
 
 function Steps({ items }) {
     return (
@@ -35,6 +36,7 @@ function Steps({ items }) {
 }
 
 export default function InstallContent({ internal = false }) {
+    const user = useUserStore(state => state.user);
     const {
         canInstall,
         installed,
@@ -315,6 +317,7 @@ export default function InstallContent({ internal = false }) {
                     </p>
                 </section>
 
+                <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm leading-8 text-blue-900"><h2 className="font-bold">بعد التثبيت: فعّل إشعارات الرحلات</h2><p className="mt-2">افتح التطبيق من أيقونته، سجّل الدخول، ثم افتح جرس الإشعارات واضغط «تفعيل الإشعارات». على iPhone يلزم iOS 16.4 أو أحدث وفتح النسخة المثبتة على الشاشة الرئيسية. يمكنك تجربة الاستقبال وإخفاء تفاصيل شاشة القفل من صفحة الإشعارات.</p>{internal && user && <Link href={`/${user.role}/notifications`} className="mt-3 inline-flex min-h-11 items-center font-bold">فتح إعدادات الإشعارات ←</Link>}</section>
                 {copyMessage && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm leading-7 text-blue-800">{copyMessage}</p>}
                 <p className="pb-2 text-center text-xs text-slate-400">
                     UniRide · رحلتك تبدأ من هنا

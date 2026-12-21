@@ -1,0 +1,27 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.50.2';
+import webpush from 'npm:web-push@3.6.7';
+import { dispatchBatch } from './worker.mjs';
+
+Deno.serve(async (request: Request) => {
+    const secret = Deno.env.get('PUSH_DISPATCH_SECRET');
+    if (!secret || request.headers.get('x-push-secret') !== secret) return new Response('Unauthorized', { status: 401 });
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    const publicKey = Deno.env.get('WEB_PUSH_PUBLIC_KEY');
+    const privateKey = Deno.env.get('WEB_PUSH_PRIVATE_KEY');
+    const subject = Deno.env.get('WEB_PUSH_SUBJECT');
+    if (!publicKey || !privateKey || !subject) return new Response('Push not configured', { status: 503 });
+    let stage = 'PUSH_CONFIG_INVALID';
+    try {
+        webpush.setVapidDetails(subject, publicKey, privateKey);
+        stage = 'PUSH_DATABASE_CONFIG_INVALID';
+        const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+        stage = 'PUSH_BATCH_UNAVAILABLE';
+        const result = await dispatchBatch({ db, send: (subscription: object, payload: string, options: object) => webpush.sendNotification(subscription, payload, options) });
+        return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (error) {
+        const known = ['PUSH_QUEUE_UNAVAILABLE', 'PUSH_ACK_UNAVAILABLE'];
+        const code = error instanceof Error && known.includes(error.message) ? error.message : stage;
+        console.error('Push worker failed', { code });
+        return Response.json({ error: code }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+});

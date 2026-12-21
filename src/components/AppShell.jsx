@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X, LogOut, LayoutDashboard, BusFront, Route, Users, MapPin, University, Wallet, History, CreditCard, Info, CircleHelp, ClipboardList } from 'lucide-react';
+import { Bell } from 'lucide-react';
+import NotificationsProvider from './NotificationsProvider';
 import CommonHeader from '@/components/CommonHeader';
 import WaslaBranding from '@/components/WaslaBranding';
 import SidebarLink from '@/components/SidebarLink';
 import useLogout from '@/hooks/useLogout';
 import { activeNavigation, navigation } from '@/lib/navigation.mjs';
 
-const icons = { info: Info, help: CircleHelp, payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
+const icons = { notifications: Bell, info: Info, help: CircleHelp, payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
 
 function Drawer({ children, onClose }) {
     const ref = useRef(null);
@@ -25,7 +27,8 @@ function Drawer({ children, onClose }) {
     return <dialog ref={ref} id="app-mobile-menu" aria-labelledby="menu-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) { const bounds = event.currentTarget.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right) onClose(); } }} className="fixed inset-y-0 right-0 m-0 mr-0 ml-auto h-dvh max-h-none w-80 max-w-[88vw] border-0 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm" dir="rtl"><div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"><div className="flex items-center justify-between border-b border-slate-100 px-4 py-4"><h2 id="menu-title" className="font-bold">القائمة</h2><button type="button" onClick={onClose} aria-label="إغلاق القائمة" className="rounded-xl p-3 text-slate-400 hover:bg-slate-50"><X size={20} /></button></div>{children}</div></dialog>;
 }
 
-export default function AppShell({ role, children }) {
+export default function AppShell({ role, children }) { return <NotificationsProvider><Shell role={role}>{children}</Shell></NotificationsProvider>; }
+function Shell({ role, children }) {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
     const logout = useLogout();

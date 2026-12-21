@@ -11,6 +11,7 @@ import { useManageRideStore } from '@/store/useManageRides';
 import { useProfileStore } from '@/store/profileStore';
 import { useAdminPublicStore } from '@/store/adminPublicStore';
 import { useLoadingStore } from '@/store/loadingStore';
+import { bindPushAccount } from '@/lib/push-client';
 
 export default function SessionBoundary() {
     const manager = useRef(null);
@@ -22,8 +23,12 @@ export default function SessionBoundary() {
         const session = createSessionManager({
             getSession: () => supabase.auth.getSession(),
             verify: async (token, signal) => (await fetchApi('/api/session', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal })).user,
-            publish: state => useUserStore.setState(state),
+            publish: state => {
+                if (!state.user && 'serviceWorker' in navigator) void bindPushAccount(null).catch(() => {});
+                useUserStore.setState(state);
+            },
             onIdentityChange: () => {
+                if ('serviceWorker' in navigator) void bindPushAccount(null).catch(() => {});
                 useLoadingStore.getState().setLoading(false);
                 for (const store of [useWalletStore, useRideRequestStore, useNextBookingStore, useManageRideStore, useProfileStore, useAdminPublicStore]) store.setState(store.getInitialState(), true);
             },

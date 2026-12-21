@@ -72,3 +72,7 @@ See [RETURN_V2_README.md](RETURN_V2_README.md). Do not rerun previous migrations
 ## Return planning v3 (new, after installed v2)
 
 See [RETURN_PLANNING_V3_README.md](RETURN_PLANNING_V3_README.md). Run only the new v3 file; do not rerun v1/v2.
+
+## Notifications v4 (new, after installed planning v3)
+
+See [NOTIFICATIONS_V4_README.md](NOTIFICATIONS_V4_README.md). Run only the new `20261220_notifications_v4.sql`; do not rerun installed migrations. Push additionally requires VAPID secrets, the `push-dispatch` Edge Function and a recurring Cron invocation. None are deployed or applied automatically.
