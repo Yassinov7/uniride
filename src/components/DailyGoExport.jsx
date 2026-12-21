@@ -10,8 +10,8 @@ export default function DailyGoExport({ date }) {
         const selectedDate=date;const result=await apiData('admin-rides',{date:selectedDate,type:'go'});const sheets=dailyGoSheets(result.data,selectedDate);
         if(!sheets.length){toast('لا توجد رحلات ذهاب في هذا التاريخ.');return;}
         const XLSX=await import('xlsx');const book=XLSX.utils.book_new();
-        for(const sheet of sheets)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(sheet.rows),sheet.name);
-        XLSX.writeFile(book,`go-rides-${selectedDate}.xlsx`);toast.success('تم تصدير جميع رحلات الذهاب في ملف واحد.');
+        for(const sheet of sheets){const worksheet=XLSX.utils.aoa_to_sheet(sheet.rows);worksheet['!cols']=[{wch:22},{wch:36},{wch:16},{wch:28}];XLSX.utils.book_append_sheet(book,worksheet,sheet.name);}
+        XLSX.writeFile(book,`go-rides-${selectedDate}.xlsx`);toast.success('تم تصدير رحلات الذهاب في ورقة واحدة، كل رحلة أسفل الأخرى.');
     }catch(error){toast.error(error.message||'تعذّر تصدير الرحلات.');}finally{lock.current=false;setBusy(false);}};
     return <button type="button" disabled={busy||!date} onClick={exportAll} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-700 disabled:opacity-40"><Download size={17}/>{busy?'جارٍ التصدير…':`تصدير كل رحلات الذهاب — ${date}`}</button>;
 }

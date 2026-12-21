@@ -141,7 +141,7 @@ export async function readData(db, user, resource, params) {
         const date = dateValue(params.get('date'), true);
         if (resource === 'admin-return-candidates') {
             const board = await readReturnData(db, user, 'admin-return-board', params);
-            return { data: date === board.clock.date ? board.data.filter(item => item.ready && !item.assigned) : [] };
+            return { data: date === board.clock.date ? board.data.filter(item => !item.assigned) : [] };
         }
         const requests = await allRows(() => db.from('ride_requests')
             .select('id,student_id,date,profiles(full_name,gender,universities(name),locations(name,fare)),ride_request_timings(go_time)')

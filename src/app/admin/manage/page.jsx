@@ -400,6 +400,7 @@ export default function RidesManagement() {
                                     >
                                         <span className="text-sm font-medium text-gray-800">
                                             {student.profiles?.full_name}
+                                            {selectedRide.route_type === 'return' && <span className={`mt-1 block text-xs ${student.ready ? 'text-emerald-700' : 'text-amber-700'}`}>{student.ready ? 'أكد انتهاء دوامه' : 'لم يؤكد انتهاء دوامه — يمكنك إضافته بعد التواصل معه'}</span>}
                                         </span>
                                         <div className="flex gap-2">
                                             <button
