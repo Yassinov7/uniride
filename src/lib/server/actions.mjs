@@ -1,3 +1,6 @@
+import { executeOperation, operationActions } from './operations.mjs';
+import { readExperiencePolicy } from './experience-policy.mjs';
+import { experiencePolicyError } from '../experience-policy.mjs';
 import { badRequest, dateValue } from './data.mjs';
 import { profileError, passwordError } from '../student-profile.mjs';
 import { stopsError } from '../return-rides.mjs';
@@ -14,6 +17,12 @@ function text(value, max = 200) {
 export async function executeAction(db, user, { action, payload: p, key }, { changePassword } = {}) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
     const admin = user.role === 'admin';
+    if (operationActions.has(action)) return executeOperation(db, user, { action, payload: p, key });
+    if (action === 'experience-policy-save') {
+        if (!admin) throw Object.assign(new Error('Forbidden'), { status: 403 });
+        if (Object.keys(p).some(k => !['policy','version'].includes(k)) || !Number.isSafeInteger(p.version) || p.version < 1 || experiencePolicyError(p.policy)) throw badRequest(experiencePolicyError(p.policy) || 'Invalid version');
+        return { data: await readExperiencePolicy(db,p.policy,p.version) };
+    }
     if (PLANNING_ACTIONS.has(action)) return executePlanningAction(db, user, { action, payload: p, key });
 
     if (FINANCIAL.has(action)) {

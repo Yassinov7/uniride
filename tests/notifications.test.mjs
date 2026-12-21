@@ -24,9 +24,9 @@ test('assignment notification preserves bus, date, departure, estimated campus a
     const missing = formatNotification({ kind: 'ride_assigned', context: { route_type: 'return' } });
     assert.equal(missing.href, '/student/return'); assert.doesNotMatch(missing.body, /undefined|null|00:00|صفر/);
 });
-test('approved booking explicitly asks for expected finish and separates actual assignment', () => {
+test('approved booking separates actual assignment without asking for removed timing inputs', () => {
     const n = formatNotification({ kind: 'request_approved', context: { dates: ['2026-12-21', '2026-12-22'] } });
-    assert.match(n.body, /حدّد وقت انتهاء دوامك المتوقع/); assert.match(n.body, /التوزيع الفعلي/); assert.match(n.href, /#return-planning$/);
+    assert.doesNotMatch(n.body, /حدّد وقت انتهاء دوامك المتوقع/); assert.match(n.body, /التوزيع الفعلي/); assert.equal(n.href, '/student/next');
 });
 test('important business event templates have role-scoped destinations and no invented zero times', () => {
     for (const kind of ['request_rejected', 'request_new', 'return_ready', 'finish_changed', 'wallet_changed', 'ride_removed', 'ride_changed', 'test', 'ride_reminder', 'finish_reminder']) {

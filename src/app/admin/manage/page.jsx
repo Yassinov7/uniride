@@ -1,4 +1,5 @@
 'use client';
+import DailyGoExport from '@/components/DailyGoExport';
 import ModernSelect from '@/components/ui/ModernSelect';
 
 import { useEffect, useRef, useState } from 'react';
@@ -256,6 +257,7 @@ export default function RidesManagement() {
                 <div><h1 className="text-xl font-bold text-slate-900">إدارة الرحلات</h1><p className="mt-1 text-sm text-slate-500">تابع الرحلات والطلاب حسب اليوم والاتجاه</p></div>
             </header>
             <ManageRideFilters date={date} routeType={routeType} setDate={setDate} setRouteType={setRouteType} loading={ridesLoading} onRefresh={refreshRides} />
+            <DailyGoExport date={date} />
             <section aria-label="نتائج الرحلات" aria-busy={ridesLoading} className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-semibold text-slate-800">رحلات {routeType === 'go' ? 'الذهاب' : 'العودة'}</h2>

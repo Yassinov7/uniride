@@ -5,7 +5,6 @@ export const navigation = {
         { href: '/admin/manage', name: 'إدارة الرحلات', icon: 'bus', group: 'الرحلات', description: 'الرحلات والطلاب حسب اليوم' },
         { href: '/admin/rides/creatego', name: 'إنشاء رحلة ذهاب', icon: 'create', group: 'الرحلات', description: 'اختيار الباص وتوزيع الطلاب' },
         { href: '/admin/rides/createreturn', name: 'توزيع العودة', icon: 'bus', group: 'الرحلات', description: 'توزيع الطلاب الجاهزين لعودة اليوم' },
-        { href: '/admin/rides/returnplanning', name: 'التخطيط المسبق للعودة', icon: 'create', group: 'الرحلات', description: 'مسودات حسب انتهاء دوام الطلاب' },
         { href: '/admin/users', name: 'الطلاب', icon: 'users', group: 'البيانات', description: 'بيانات الطلاب والبحث عنها' },
         { href: '/admin/buses', name: 'الباصات', icon: 'bus', group: 'البيانات', description: 'الباصات والسائقون' },
         { href: '/admin/locations', name: 'المناطق والأجور', icon: 'location', group: 'البيانات', description: 'مناطق الخدمة وأسعارها' },
@@ -31,6 +30,9 @@ for (const role of ['admin', 'student']) navigation[role].push(
     { href: `/${role}/guide`, name: 'دليل الاستخدام', icon: 'help', group: 'المساعدة', description: 'خطوات استخدام التطبيق' },
     { href: `/${role}/about`, name: 'عن التطبيق', icon: 'info', group: 'المساعدة', description: 'UniRide وتطوير وصلة' },
 );
+navigation.admin.push({ href: '/admin/settings', name: 'إعدادات المواعيد', icon: 'settings', group: 'الإعدادات', description: 'مواعيد الإلغاء والتأكيد والتذكيرات' });
+navigation.admin.push({ href: '/admin/private-requests', name: 'طلبات النقل الخاص', icon: 'bus', group: 'الطلبات', description: 'طلبات الفان والتكسي الخاص' });
+navigation.student.push({ href: '/student/private-request', name: 'فان أو تكسي خاص', icon: 'bus', group: 'رحلاتي', description: 'طلب مستقل للتنسيق مع المشرف' });
 
 export function activeNavigation(role, pathname) {
     return (navigation[role] || []).filter(item => pathname === item.href || pathname.startsWith(item.href + '/'))

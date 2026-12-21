@@ -52,6 +52,14 @@ export async function disableDevicePush() {
     if (device) await notificationApi('unsubscribe', { device_id: device });
     if (failure) throw failure;
 }
+export async function pauseDevicePush() {
+    if (!('serviceWorker' in navigator)) return;
+    await bindPushAccount(null);
+    const device = localStorage.getItem('uniride-push-device');
+    if (device) await notificationApi('unsubscribe', { device_id: device });
+    // Keep browser permission/subscription; an authenticated device proof rebinds
+    // it on next login. Manual Disable still unsubscribes through disableDevicePush.
+}
 export function applicationKey(value) {
     const raw = atob(value.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, char => char.charCodeAt(0));
 }

@@ -9,5 +9,6 @@ export default function SupervisorCard({ payment = false }) {
         <a href={payment ? paymentReceiptUrl : `https://wa.me/${paymentDetails.phone.replace('+', '')}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"><MessageCircle size={18} />{payment ? 'فتح واتساب لإرسال الإشعار' : 'التواصل عبر واتساب'}</a>
         {payment && <p className="mt-2 text-xs leading-6 text-slate-500">أرفق صورة الإشعار بنفسك في المحادثة قبل الإرسال.</p>}
         <a href={`tel:${paymentDetails.phone}`} className="mt-2 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-blue-600"><Phone size={16} />اتصال بالمشرف</a>
+        <a href="https://t.me/+3yrnkYQzO7YyY2Y0" target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-50 px-4 text-sm font-semibold text-sky-700">الانضمام إلى مجموعة التلغرام</a>
     </section>;
 }

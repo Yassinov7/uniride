@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.50.2';
 import webpush from 'npm:web-push@3.6.7';
 import { dispatchBatch } from './worker.mjs';
+declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void };
 
 Deno.serve(async (request: Request) => {
     const secret = Deno.env.get('PUSH_DISPATCH_SECRET');
@@ -16,8 +17,11 @@ Deno.serve(async (request: Request) => {
         stage = 'PUSH_DATABASE_CONFIG_INVALID';
         const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
         stage = 'PUSH_BATCH_UNAVAILABLE';
-        const result = await dispatchBatch({ db, send: (subscription: object, payload: string, options: object) => webpush.sendNotification(subscription, payload, options) });
-        return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
+        // Keep processing beyond the Cron HTTP timeout, using the supported
+        // Supabase background lifetime rather than an untracked promise.
+        const task = dispatchBatch({ db, send: (subscription: object, payload: string, options: object) => webpush.sendNotification(subscription, payload, options) });
+        EdgeRuntime.waitUntil(task.then(result => { console.info('Push batch completed', result); }).catch(() => { console.error('Push background batch failed; queue will retry.'); }));
+        return Response.json({ accepted: true }, { status: 202, headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         const known = ['PUSH_QUEUE_UNAVAILABLE', 'PUSH_ACK_UNAVAILABLE'];
         const code = error instanceof Error && known.includes(error.message) ? error.message : stage;

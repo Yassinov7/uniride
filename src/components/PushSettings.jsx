@@ -26,8 +26,8 @@ export default function PushSettings() {
                 if (!disposed) { setActive(state.active && !!subscription && Notification.permission === 'granted'); setDetailed(state.detailed); }
             } catch (e) { if (!disposed) setError(e.message); }
         };
-        void update(); window.addEventListener('focus', update);
-        return () => { disposed = true; window.removeEventListener('focus', update); };
+        void update(); window.addEventListener('focus', update); window.addEventListener('uniride-push-state', update);
+        return () => { disposed = true; window.removeEventListener('focus', update); window.removeEventListener('uniride-push-state', update); };
     }, [id]);
     const current = () => useUserStore.getState().user?.id === id;
     const act = async task => { if (lock.current) return; lock.current = true; setBusy(true); setError(''); try { await task(); } catch (e) { if (current()) setError(e.name === 'NotAllowedError' ? 'لم يسمح النظام بتفعيل الإشعارات. راجع إذن الإشعارات وافتح النسخة المثبتة على iPhone.' : /[\u0600-\u06ff]/.test(e.message || '') ? e.message : 'تعذّر تحديث إشعارات هذا الجهاز. تحقق من الإذن والاتصال ثم أعد المحاولة.'); } finally { lock.current = false; if (current()) setBusy(false); } };

@@ -16,7 +16,7 @@ function database(tables, cap = 1000) {
     return { calls, from(table) {
         const filters = []; let start = 0, end = Infinity;
         calls.push(table);
-        return { select() { return this; }, eq(key, value) { filters.push(row => field(row, key) === value); return this; }, order() { return this; }, limit(n) { end = n - 1; return this; }, range(a, b) { start = a; end = b; return this; }, then(resolve) { resolve({ data: (tables[table] || []).filter(row => filters.every(filter => filter(row))).slice(start, Math.min(end + 1, start + cap)), error: null }); } };
+        return { in(key, values) { filters.push(row => values.includes(field(row,key))); return this; }, select() { return this; }, eq(key, value) { filters.push(row => field(row, key) === value); return this; }, order() { return this; }, limit(n) { end = n - 1; return this; }, range(a, b) { start = a; end = b; return this; }, then(resolve) { resolve({ data: (tables[table] || []).filter(row => filters.every(filter => filter(row))).slice(start, Math.min(end + 1, start + cap)), error: null }); } };
     } };
 }
 test('return clock uses Damascus midnight/year boundaries and the exact 08:00/18:00 limits', () => {
@@ -54,7 +54,7 @@ test('return board deduplicates and excludes students without go or already on a
     const link = (id, type) => ({ student_id: id, ride_id: id + type, ride: { date: '2026-12-20', route_type: type } });
     const db = database({ return_candidates: ['a', 'a', 'b', 'c'].map((id, i) => ({ ...candidate(id), id: i, date: '2026-12-20', assigned: false })), ride_students: [link('a', 'go'), link('b', 'go'), link('b', 'return')], buses: [{ id: uid, name: 'Bus', capacity: 2 }], rides: [{ id: rideId, bus_id: uid, date: '2026-12-20', route_type: 'return' }] }, 1);
     const result = await readReturnData(db, { role: 'admin' }, 'admin-return-board', new URLSearchParams(), today);
-    assert.deepEqual(result.data.map(item => item.student_id), ['a']); assert.equal(result.buses[0].isUnavailable, true);
+    assert.deepEqual(result.data.map(item => item.student_id), ['a','b']); assert.equal(result.data[0].ready,true); assert.equal(result.data[1].assigned,true); assert.equal(result.buses[0].isUnavailable, true);
     await assert.rejects(() => readData({}, student, 'admin-return-board', new URLSearchParams()), { status: 403 });
 });
 test('foreign trip stops are denied and missing return migration fails visibly', async () => {

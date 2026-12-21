@@ -1,3 +1,5 @@
+import { operationsRpc } from './operations.mjs';
+import { readExperiencePolicy } from './experience-policy.mjs';
 // Queries use the caller's JWT and existing RLS. No service-role credentials.
 export const PAGE_SIZE = 50;
 import { readReturnData } from './return-data.mjs';
@@ -69,7 +71,9 @@ function searchText(params) {
 }
 
 export async function readData(db, user, resource, params) {
+    if (resource === 'experience-policy') return readExperiencePolicy(db);
     const admin = user.role === 'admin';
+    if (resource === 'private-requests') return operationsRpc(db, 'private-list', { page: pageValue(params.get('page') || '0') });
     if (resource.startsWith('admin-') && !admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
     const page = pageValue(params.get('page') || '0');
     if (['my-return-plans', 'admin-return-planning'].includes(resource)) return readPlanningData(db, user, resource, params);
@@ -137,7 +141,7 @@ export async function readData(db, user, resource, params) {
         const date = dateValue(params.get('date'), true);
         if (resource === 'admin-return-candidates') {
             const board = await readReturnData(db, user, 'admin-return-board', params);
-            return { data: date === board.clock.date ? board.data : [] };
+            return { data: date === board.clock.date ? board.data.filter(item => item.ready && !item.assigned) : [] };
         }
         const requests = await allRows(() => db.from('ride_requests')
             .select('id,student_id,date,profiles(full_name,gender,universities(name),locations(name,fare)),ride_request_timings(go_time)')

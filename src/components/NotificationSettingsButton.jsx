@@ -33,7 +33,7 @@ export default function NotificationSettingsButton() {
             setActive(!!result.active);
         } catch { setActive(null); }
     }, []);
-    useEffect(() => { void check(); window.addEventListener('focus', check); return () => window.removeEventListener('focus', check); }, [check]);
+    useEffect(() => { void check(); window.addEventListener('focus', check); window.addEventListener('uniride-push-state', check); return () => { window.removeEventListener('focus', check); window.removeEventListener('uniride-push-state', check); }; }, [check]);
     const close = () => { setOpen(false); void check(); };
     return <><div className="flex flex-wrap items-center justify-between gap-3">
         {active === false ? <p className="flex items-center gap-2 text-xs leading-6 text-slate-500"><BellRing size={16} className="shrink-0 text-blue-500" />إشعارات هذا الجهاز غير مفعّلة. فعّلها لتصلك تحديثات رحلاتك.</p> : <span />}

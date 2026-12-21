@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X, LogOut, LayoutDashboard, BusFront, Route, Users, MapPin, University, Wallet, History, CreditCard, Info, CircleHelp, ClipboardList } from 'lucide-react';
-import { Bell } from 'lucide-react';
+import { Bell, Settings } from 'lucide-react';
 import NotificationsProvider from './NotificationsProvider';
 import CommonHeader from '@/components/CommonHeader';
 import WaslaBranding from '@/components/WaslaBranding';
@@ -10,7 +10,7 @@ import SidebarLink from '@/components/SidebarLink';
 import useLogout from '@/hooks/useLogout';
 import { activeNavigation, navigation } from '@/lib/navigation.mjs';
 
-const icons = { notifications: Bell, info: Info, help: CircleHelp, payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
+const icons = { settings: Settings, notifications: Bell, info: Info, help: CircleHelp, payment: CreditCard, home: LayoutDashboard, bus: BusFront, create: Route, users: Users, location: MapPin, university: University, wallet: Wallet, history: History, requests: ClipboardList };
 
 function Drawer({ children, onClose }) {
     const ref = useRef(null);

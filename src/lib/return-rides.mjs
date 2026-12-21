@@ -2,12 +2,13 @@ export function damascusClock(now = new Date()) {
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(item => [item.type, item.value]));
     return { date: `${parts.year}-${parts.month}-${parts.day}`, minute: Number(parts.hour) * 60 + Number(parts.minute), now: now.toISOString() };
 }
-export function returnState({ clock, eligible, confirmed, ride }) {
+export function returnState({ clock, eligible, confirmed, ride, policy = { return_open: '08:00', return_close: '18:00' } }) {
     if (ride) return { state: 'assigned', canConfirm: false };
     if (confirmed) return { state: 'waiting', canConfirm: false };
     if (!eligible) return { state: 'ineligible', canConfirm: false };
-    if (clock.minute < 480) return { state: 'early', canConfirm: false };
-    if (clock.minute >= 1080) return { state: 'closed', canConfirm: false };
+    const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    if (clock.minute < minutes(policy.return_open)) return { state: 'early', canConfirm: false };
+    if (clock.minute >= minutes(policy.return_close)) return { state: 'closed', canConfirm: false };
     return { state: 'ready', canConfirm: true };
 }
 export const validClockTime = value => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value);

@@ -1,2 +1,2 @@
-import StudentHome from '@/components/StudentHome';
+import StudentHome from '@/components/StudentHomeCompact';
 export default function StudentHomePage() { return <StudentHome />; }

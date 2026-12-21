@@ -4,7 +4,7 @@ export async function dispatchBatch({ db, send, now = Date.now() }) {
     const claimed = await db.rpc('uniride_push_claim_v4');
     if (claimed.error) throw new Error('PUSH_QUEUE_UNAVAILABLE');
     const jobs = claimed.data || []; let accepted = 0, failed = 0, skipped = 0;
-    // At most ten provider requests, bounded timeouts in the provider adapter.
+    // v6 claims up to fifty jobs, five concurrent provider requests per group.
     for (let offset = 0; offset < jobs.length; offset += 5) await Promise.all(jobs.slice(offset, offset + 5).map(async job => {
         const valid = await db.rpc('uniride_push_check_v4', { p_id: job.id, p_token: job.lease_token });
         if (valid.error) throw new Error('PUSH_QUEUE_UNAVAILABLE');

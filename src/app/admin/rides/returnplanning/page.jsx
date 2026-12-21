@@ -1,2 +1,2 @@
-import AdminReturnPlanning from '@/components/AdminReturnPlanning';
-export default function Page() { return <AdminReturnPlanning />; }
+import { redirect } from 'next/navigation';
+export default function Page() { redirect('/admin/rides/createreturn'); }

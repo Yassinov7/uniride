@@ -7,7 +7,6 @@ import { apiData } from '@/lib/api';
 import { mutate } from '@/lib/mutations';
 import { useUserStore } from '@/store/userStore';
 import SupervisorCard from '@/components/SupervisorCard';
-import StudentReturnPlanning from '@/components/StudentReturnPlanning';
 
 const descriptions = {
     ready: ['هل انتهى دوامك؟', 'أكد جاهزيتك ليتمكن المشرف من توزيعك على رحلة العودة. التأكيد لا يحجز مقعداً تلقائياً.'],
@@ -52,7 +51,8 @@ function ReturnContent({ compact, userId }) {
         finally { lock.current = false; if (mounted.current) setBusy(false); }
     };
     const data = snapshot.data;
-    const text = data ? descriptions[data.state] : null;
+    let text = data ? descriptions[data.state] : null;
+    if (data?.policy && ['early', 'closed', 'ready'].includes(data.state)) text = [data.state === 'ready' ? 'يمكنك تأكيد انتهاء دوامك' : 'تأكيد انتهاء الدوام غير متاح الآن', `التأكيد متاح من ${data.policy.return_open} حتى قبل ${data.policy.return_close} بتوقيت دمشق، وفق إعدادات المشرف.`];
     return <div dir="rtl" className={compact ? 'space-y-4' : 'mx-auto mb-24 max-w-3xl space-y-5 p-4'}>
         <section aria-busy={snapshot.loading || busy} className="space-y-4 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm"><header className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-bold text-slate-900"><BusFront size={21} className="text-blue-600" />عودة اليوم</h2><button type="button" onClick={refresh} disabled={snapshot.loading || busy} aria-label="تحديث حالة العودة" className="min-h-11 rounded-xl bg-slate-50 p-3 text-slate-600 disabled:opacity-40"><RefreshCw size={17} className={snapshot.loading ? 'motion-safe:animate-spin' : ''} /></button></header>
             {snapshot.loading ? <p role="status" className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">جارٍ تحميل حالة العودة…</p> : snapshot.error ? <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm leading-7 text-amber-900">{snapshot.error}<button type="button" onClick={refresh} className="min-h-11 px-2 font-semibold underline">إعادة المحاولة</button></div> : data && <>
@@ -63,7 +63,7 @@ function ReturnContent({ compact, userId }) {
                 {compact && <Link href="/student/return" className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-600">فتح صفحة العودة والتواصل مع المشرف ←</Link>}
             </>}
         </section>
-        <StudentReturnPlanning compact={compact} />{!compact && <SupervisorCard />}
+        {!compact && <SupervisorCard />}
     </div>;
 }
 export default function StudentReturnPanel({ compact = false }) {
