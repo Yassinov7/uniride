@@ -18,7 +18,7 @@ export async function readReturnData(db, user, resource, params, now = new Date(
         const { policy } = await readExperiencePolicy(db, null, null, true);
         if (user.role !== 'student') throw Object.assign(new Error('هذه الصفحة للطالب فقط.'), { status: 403 });
         const [links, candidates, profile] = await Promise.all([
-            allRows(() => db.from('ride_students').select('ride_id,ride:rides!inner(id,date,time,route_type,buses(name))').eq('student_id', user.id).eq('ride.date', clock.date).order('ride_id')),
+            allRows(() => db.from('ride_students').select('ride_id,ride:rides!inner(id,date,time,route_type,bus_id,buses(id,name))').eq('student_id', user.id).eq('ride.date', clock.date).order('ride_id')),
             rows(db.from('return_candidates').select('id,assigned').eq('student_id', user.id).eq('date', clock.date).limit(1)),
             rows(db.from('profiles').select('university_id,universities(name)').eq('id', user.id).limit(1)),
         ]);

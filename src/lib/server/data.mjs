@@ -1,4 +1,5 @@
 import { operationsRpc } from './operations.mjs';
+import { readBus } from './buses.mjs';
 import { readExperiencePolicy } from './experience-policy.mjs';
 // Queries use the caller's JWT and existing RLS. No service-role credentials.
 export const PAGE_SIZE = 50;
@@ -71,6 +72,7 @@ function searchText(params) {
 }
 
 export async function readData(db, user, resource, params) {
+    if (resource === 'bus-details') return readBus(db, user, params.get('id'));
     if (resource === 'experience-policy') return readExperiencePolicy(db);
     const admin = user.role === 'admin';
     if (resource === 'private-requests') return operationsRpc(db, 'private-list', { page: pageValue(params.get('page') || '0') });
@@ -80,12 +82,13 @@ export async function readData(db, user, resource, params) {
     if (['my-return', 'admin-return-board', 'admin-ride-stops', 'my-ride-stops'].includes(resource)) return readReturnData(db, user, resource, params);
 
     if (resource === 'options') {
-        const [universities, locations, buses] = await Promise.all([
+        const [universities, locations, buses, busDetails] = await Promise.all([
             allRows(() => db.from('universities').select('*').order('id')),
             allRows(() => db.from('locations').select('*').order('id')),
             admin ? allRows(() => db.from('buses').select('*').order('id')) : [],
+            admin ? allRows(() => db.from('uniride_bus_details').select('bus_id,plate_number,phone,photo_path').order('bus_id')).catch(error => { if (['PGRST205','42P01'].includes(error?.code)) return []; throw error; }) : [],
         ]);
-        return { universities, locations, buses };
+        return { universities, locations, buses: buses.map(bus => { const meta = busDetails.find(item => item.bus_id === bus.id); return { ...bus, plate_number: meta?.plate_number || null, phone: meta?.phone || null, photo_path: meta?.photo_path || null }; }) };
     }
 
     if (resource === 'admin-available-buses') {
@@ -122,7 +125,7 @@ export async function readData(db, user, resource, params) {
         const type = params.get('type');
         if (!['go', 'return'].includes(type)) throw badRequest('نوع الرحلة غير صالح');
         const rides = await allRows(() => db.from('rides')
-            .select('id,date,time,route_type,bus_id,buses(name)').eq('date', date).eq('route_type', type).order('time').order('id'));
+            .select('id,date,time,route_type,bus_id,buses(id,name)').eq('date', date).eq('route_type', type).order('time').order('id'));
         const links = [];
         for (let i = 0; i < rides.length; i += 100) {
             links.push(...await allRows(() => db.from('ride_students')
@@ -216,7 +219,7 @@ export async function readData(db, user, resource, params) {
         if (when && !['past', 'today', 'future'].includes(when)) throw badRequest('تصفية الموعد غير صالحة');
         const today = when ? dateValue(params.get('date'), true) : '';
         const make = () => {
-            let q = db.from('ride_students').select('ride_id,ride:rides!inner(id,date,time,route_type,buses(name))', { count: 'exact' }).eq('student_id', user.id);
+            let q = db.from('ride_students').select('ride_id,ride:rides!inner(id,date,time,route_type,bus_id,buses(id,name))', { count: 'exact' }).eq('student_id', user.id);
             if (upcoming) q = q.gte('ride.date', dateValue(params.get('date'), true));
             else q = dateRange(q, params, 'ride.date');
             if (type) q = q.eq('ride.route_type', type);

@@ -1,4 +1,5 @@
 'use client';
+import BusName from '@/components/BusName';
 import StudentRideStops from '@/components/StudentRideStops';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -22,7 +23,7 @@ export default function StudentRideDialog({ ride, onClose, context = 'upcoming' 
             ...(historical ? [{ label: 'نوع الرحلة', value: rideTypeLabel(ride.route_type), Icon: BusFront }] : []),
             { label: 'التاريخ', value: rideDateLabel(ride.date), Icon: CalendarDays },
             { label: historical ? 'الموعد المسجّل' : 'موعد الذهاب', value: rideTimeLabel(ride), Icon: Clock3 },
-            { label: 'الباص', value: ride.buses?.name || 'اسم الباص غير متاح', Icon: BusFront },
+            { label: 'الباص', value: <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'اسم الباص غير متاح'} />, Icon: BusFront },
         ].map(({ label, value, Icon }) => <div key={label} className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4"><Icon size={19} className="mt-1 shrink-0 text-blue-500" /><div className="min-w-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-2 break-words text-sm font-semibold text-slate-800">{value}</dd></div></div>)}</dl><p className="rounded-xl bg-blue-50 p-3 text-xs leading-7 text-blue-800">{historical ? 'المواعيد معروضة بتوقيت دمشق. السجل يعرض الموعد المحفوظ، ولا يتضمن تأكيدًا لتنفيذ الرحلة فعليًا.' : 'المواعيد معروضة بتوقيت دمشق. عند وجود اختلاف في الموعد أو الباص، تواصل مع الإدارة قبل الرحلة.'}</p><details className="rounded-xl border border-slate-200 px-4 py-2"><summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">مرجع الرحلة عند التواصل مع الإدارة</summary><p dir="ltr" className="select-text break-all py-3 text-left font-mono text-xs text-slate-600">{ride.id}</p></details></div>
         <footer className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white p-5"><button type="button" onClick={onClose} className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">إغلاق</button><Link href={historical ? '/student/next' : '/student/request'} className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-blue-600">{historical ? 'رحلاتي القادمة' : 'طلباتي ومواعيدي'}<ArrowLeft size={15} /></Link></footer>
     </dialog>;

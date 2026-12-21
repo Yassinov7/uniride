@@ -1,4 +1,5 @@
 'use client';
+import BusName from '@/components/BusName';
 import DailyGoExport from '@/components/DailyGoExport';
 import ModernSelect from '@/components/ui/ModernSelect';
 
@@ -268,7 +269,7 @@ export default function RidesManagement() {
                 : !filteredRides.length ? <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-blue-500 shadow-sm"><BusFront size={26} /></div><h3 className="font-semibold text-slate-900">لا توجد رحلات لهذا اليوم</h3><p className="mt-2 text-sm text-slate-500">جرّب يومًا آخر أو بدّل اتجاه الرحلة من الفلاتر أعلاه.</p></div>
                 : <div className="grid gap-4 sm:grid-cols-2">{filteredRides.map(ride => <article key={ride.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-300 hover:shadow-md">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{routeType === 'go' ? 'ذهاب' : 'عودة'}</span><div className="flex gap-1"><button type="button" onClick={() => startEditingRide(ride)} aria-label="تعديل الرحلة" title="تعديل الرحلة" className="rounded-lg p-3 text-slate-500 hover:bg-blue-50 hover:text-blue-600"><Pencil size={17} /></button><button type="button" onClick={() => handleDeleteRide(ride)} disabled={ride.ride_students.length > 0} aria-label="حذف الرحلة" title={ride.ride_students.length ? 'يمكن حذف الرحلات الفارغة فقط' : 'حذف الرحلة'} className="rounded-lg p-3 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"><Trash2 size={17} /></button></div></div>
-                    <button type="button" onClick={() => setSelectedRide(ride)} className="w-full space-y-4 p-5 text-right focus-visible:outline-2 focus-visible:outline-blue-500"><div className="flex items-center justify-between"><span dir="ltr" className="text-2xl font-bold tabular-nums text-slate-900">{ride.time?.slice(0,5)}</span><span className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><Users size={16} />{ride.ride_students.length} طالب</span></div><div className="flex items-center gap-2 text-sm text-slate-600"><BusFront size={17} />{ride.buses?.name || 'باص غير محدد'}</div><div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-400">{ride.date}</span><span className="font-semibold text-blue-600">عرض الطلاب والتفاصيل ←</span></div></button>
+                    <button type="button" onClick={() => setSelectedRide(ride)} className="w-full space-y-4 p-5 text-right focus-visible:outline-2 focus-visible:outline-blue-500"><div className="flex items-center justify-between"><span dir="ltr" className="text-2xl font-bold tabular-nums text-slate-900">{ride.time?.slice(0,5)}</span><span className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><Users size={16} />{ride.ride_students.length} طالب</span></div><div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-400">{ride.date}</span><span className="font-semibold text-blue-600">عرض الطلاب والتفاصيل ←</span></div></button><div className="flex items-center gap-2 px-5 pb-4 text-sm text-slate-600"><BusFront size={17} /><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} /></div>
                 </article>)}</div>}
             </section>
 
@@ -312,6 +313,7 @@ export default function RidesManagement() {
                                         </option>
                                     ))}
                                 </ModernSelect>
+                                {editForm.bus_id && <p className="mt-2 text-xs text-blue-700"><BusName busId={editForm.bus_id} name={buses.find(bus => bus.id === editForm.bus_id)?.name} /></p>}
                             </div>
 
                             <div className="flex justify-end gap-3 pt-4">
@@ -359,7 +361,7 @@ export default function RidesManagement() {
                                 availableRides.map((ride) => (
                                     <li key={ride.id} className="flex justify-between items-center bg-gray-50 border rounded px-3 py-2">
                                         <span className="text-sm font-medium text-gray-800">
-                                            {ride.time} - {ride.buses?.name}
+                                            {ride.time} - <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name} />
                                         </span>
                                         <button
                                             onClick={() => handleTransferStudent(ride.id)}

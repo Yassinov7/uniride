@@ -1,4 +1,5 @@
 import { executeOperation, operationActions } from './operations.mjs';
+import { saveBus } from './buses.mjs';
 import { readExperiencePolicy } from './experience-policy.mjs';
 import { experiencePolicyError } from '../experience-policy.mjs';
 import { badRequest, dateValue } from './data.mjs';
@@ -106,11 +107,8 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
             // refused here; use deactivation/archive in a separately reviewed change.
             throw badRequest('حذف البيانات المرجعية غير متاح لحماية السجلات المرتبطة. يمكنك تعديلها.');
         }
+        if (p.table === 'buses') return saveBus(db, user, { payload: p, key });
         const record = { name: text(p.record?.name) };
-        if (p.table === 'buses') {
-            if (!Number.isInteger(Number(p.record.capacity)) || Number(p.record.capacity) < 1 || Number(p.record.capacity) > 1000) throw badRequest('سعة الباص غير صالحة');
-            Object.assign(record, { capacity: Number(p.record.capacity), driver_name: p.record.driver_name ? text(p.record.driver_name) : null });
-        }
         if (p.table === 'locations') {
             if (!Number.isFinite(Number(p.record.fare)) || Number(p.record.fare) < 0) throw badRequest('الأجرة غير صالحة');
             record.fare = Number(p.record.fare);

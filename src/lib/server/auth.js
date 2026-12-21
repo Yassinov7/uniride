@@ -21,6 +21,7 @@ export async function authenticate(request, { profileFields = 'id,role' } = {}) 
 
 export function apiError(error) {
     const status = error.status || 500;
+    if (error.code === 'BUS_SETUP_REQUIRED') return Response.json({ error: 'معلومات وصور الباصات غير متاحة حاليًا. تواصل مع المشرف لتفعيلها.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'AUTH_SERVICE_UNAVAILABLE') return Response.json({ error: error.message, code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '5' } });
     if (error.code === 'NOTIFICATIONS_SETUP_REQUIRED') return Response.json({ error: 'الإشعارات غير مفعّلة على الخادم بعد. يمكنك متابعة استخدام التطبيق.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'RETURN_PLANNING_SETUP_REQUIRED') return Response.json({ error: 'التخطيط المسبق غير مفعّل بعد.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });

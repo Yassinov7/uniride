@@ -1,4 +1,5 @@
 'use client';
+import BusName from '@/components/BusName';
 import RideStopsEditor from '@/components/RideStopsEditor';
 
 import { useEffect, useRef, useState } from 'react';
@@ -49,7 +50,7 @@ export default function RideDetailsModal({ ride, onClose, onAdd, onTransfer, onR
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="ride-details-title" className="max-h-[92dvh] w-full max-w-2xl overflow-hidden rounded-3xl bg-white text-right text-slate-900 shadow-2xl" dir="rtl">
         <div className="flex max-h-[92dvh] flex-col">
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-                <div className="flex items-center gap-3"><div className="rounded-2xl bg-blue-50 p-3 text-blue-600"><BusFront size={24} /></div><div><h2 id="ride-details-title" className="text-lg font-bold">تفاصيل الرحلة</h2><p className="mt-1 text-xs text-slate-500">{ride.route_type === 'go' ? 'رحلة الذهاب' : 'رحلة العودة'} · {ride.buses?.name || 'باص غير محدد'}</p></div></div>
+                <div className="flex items-center gap-3"><div className="rounded-2xl bg-blue-50 p-3 text-blue-600"><BusFront size={24} /></div><div><h2 id="ride-details-title" className="text-lg font-bold">تفاصيل الرحلة</h2><p className="mt-1 text-xs text-slate-500">{ride.route_type === 'go' ? 'رحلة الذهاب' : 'رحلة العودة'} · <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} /></p></div></div>
                 <button type="button" autoFocus onClick={onClose} aria-label="إغلاق تفاصيل الرحلة" className="rounded-xl p-3 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-500"><X size={20} /></button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">

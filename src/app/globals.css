@@ -38,3 +38,6 @@ button:not(:disabled), select:not(:disabled) { cursor: pointer; }
 @media (forced-colors: active) { * { scrollbar-color: auto; } .control-trigger, .control-popup { border: 1px solid CanvasText; } }
 @media (prefers-reduced-motion: reduce) { .control-trigger { transition: none; } }
 
+
+/* Native bus dialogs can open above an existing trip dialog. */
+body:has(dialog[data-bus-details][open]) { overflow: hidden; }

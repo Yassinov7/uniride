@@ -1,4 +1,5 @@
 'use client';
+import BusName from '@/components/BusName';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { BusFront, CalendarDays, Clock3, RefreshCw, ArrowLeft, AlertCircle, History } from 'lucide-react';
@@ -12,7 +13,7 @@ import StudentRideDialog from '@/components/StudentRideDialog';
 const periods = [['all', 'جميع المواعيد'], ['today', 'اليوم'], ['week', 'خلال 7 أيام'], ['month', 'خلال 30 يومًا']];
 
 function RideSchedule({ ride }) {
-    return <div className="space-y-3 text-sm text-slate-600"><p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-slate-400" /><span>{rideDateLabel(ride.date)}</span></p><p className="flex items-center gap-2"><Clock3 size={17} className="shrink-0 text-slate-400" /><span>{rideTimeLabel(ride)}</span></p><p className="flex items-start gap-2"><BusFront size={17} className="mt-0.5 shrink-0 text-slate-400" /><span className="break-words">{ride.buses?.name || 'اسم الباص غير متاح'}</span></p></div>;
+    return <div className="space-y-3 text-sm text-slate-600"><p className="flex items-start gap-2"><CalendarDays size={17} className="mt-0.5 shrink-0 text-slate-400" /><span>{rideDateLabel(ride.date)}</span></p><p className="flex items-center gap-2"><Clock3 size={17} className="shrink-0 text-slate-400" /><span>{rideTimeLabel(ride)}</span></p><p className="flex items-start gap-2"><BusFront size={17} className="mt-0.5 shrink-0 text-slate-400" /><span className="break-words"><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'اسم الباص غير متاح'} /></span></p></div>;
 }
 
 export default function StudentUpcoming() {
