@@ -77,6 +77,14 @@ export async function readData(db, user, resource, params) {
     const admin = user.role === 'admin';
     if (resource === 'private-requests') return operationsRpc(db, 'private-list', { page: pageValue(params.get('page') || '0') });
     if (resource.startsWith('admin-') && !admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+    if (resource === 'admin-push-health') {
+        const { data, error } = await db.rpc('uniride_push_health_v11');
+        if (error) {
+            if (['PGRST202','42883'].includes(error.code)) throw Object.assign(new Error('متابعة طابور الإشعارات تنتظر تفعيل التحديث الجديد.'), { status: 409 });
+            throw error;
+        }
+        return { data };
+    }
     const page = pageValue(params.get('page') || '0');
     if (['my-return-plans', 'admin-return-planning'].includes(resource)) return readPlanningData(db, user, resource, params);
     if (['my-return', 'admin-return-board', 'admin-ride-stops', 'my-ride-stops'].includes(resource)) return readReturnData(db, user, resource, params);
