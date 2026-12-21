@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowLeft, BookOpen, Clock3 } from 'lucide-react';
-import WaslaBranding from './WaslaBranding';
 const studentSteps = [
     ['فعّل الإشعارات', 'من جرس الهيدر أو صفحة الإشعارات اضغط تفعيل الإشعارات واسمح بها. على iPhone افتح التطبيق المثبت على الشاشة الرئيسية أولًا. ستجد هنا الوصف الكامل لكل تحديث حتى لو اختصره الهاتف.', '/student/notifications', 'الإشعارات'],
     ['ابدأ بحسابك', 'سجّل الدخول بالحساب المعتمد من الإدارة، ثم راجع اسمك وهاتفك وجامعتك ومنطقتك في الملف الشخصي.', '/student/profile', 'فتح ملفي'],
@@ -29,7 +28,7 @@ export default function AppGuide({ base = '' }) {
             ['غيّرت موعد انتهاء الدوام، ماذا يحدث؟', 'الخطة السابقة تحتاج مراجعة المشرف، ولا ينقلك النظام تلقائياً. بعد التوزيع الفعلي تواصل معه للتغيير.'],
             ['لماذا لم يظهر مبلغ تحويل شام كاش فوراً؟', 'يحتاج المشرف مراجعة الإشعار وتسجيل المبلغ داخل التطبيق. أرسل له صورة الإشعار واسمك المسجل والمبلغ.'],
         ].map(([question, answer]) => <details key={question} className="border-b border-slate-100 py-3 last:border-0"><summary className="cursor-pointer py-2 text-sm font-semibold text-slate-700">{question}</summary><p className="mt-2 text-sm leading-8 text-slate-500">{answer}</p></details>)}</section>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5"><Link href={base ? `${base}/install` : '/install'} className="min-h-11 py-3 text-sm font-bold text-blue-600">إرشادات تثبيت التطبيق ←</Link><WaslaBranding compact href={`${base}/about`} /></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5"><Link href={base ? `${base}/install` : '/install'} className="min-h-11 py-3 text-sm font-bold text-blue-600">إرشادات تثبيت التطبيق ←</Link></div>
     </div>;
     return base ? body : <main className="min-h-dvh bg-slate-50 py-6">{body}</main>;
 }
