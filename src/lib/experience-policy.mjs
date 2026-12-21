@@ -5,7 +5,7 @@ export function experiencePolicyError(value) {
     if (!Number.isInteger(value.cancellation_days_before) || value.cancellation_days_before < 0 || value.cancellation_days_before > 7) return 'حدد عدد أيام مهلة الاسترداد بين صفر وسبعة.';
     if (![value.cancellation_cutoff, value.return_open, value.return_close].every(time => Number.isFinite(minute(time)))) return 'أدخل الأوقات بصيغة صحيحة.';
     if (minute(value.return_open) >= minute(value.return_close)) return 'وقت إغلاق تأكيد العودة يجب أن يكون بعد وقت الفتح في اليوم نفسه.';
-    if (!Number.isInteger(value.ride_reminder_minutes) || value.ride_reminder_minutes < 5 || value.ride_reminder_minutes > 180) return 'اختر مهلة تذكير بين 5 و180 دقيقة.';
+    if (!Number.isInteger(value.ride_reminder_minutes) || value.ride_reminder_minutes < 1 || value.ride_reminder_minutes > 180) return 'اختر مهلة تذكير بين 1 و180 دقيقة.';
     return '';
 }
 export const policyMinute = minute;

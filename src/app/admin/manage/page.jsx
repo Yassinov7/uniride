@@ -1,6 +1,7 @@
 'use client';
 import BusName from '@/components/BusName';
 import DailyGoExport from '@/components/DailyGoExport';
+import { rideStudentHeaders, rideStudentRows } from '@/lib/daily-ride-export.mjs';
 import ModernSelect from '@/components/ui/ModernSelect';
 
 import { useEffect, useRef, useState } from 'react';
@@ -165,18 +166,15 @@ export default function RidesManagement() {
             `اسم الباص: ${ride.buses?.name || ''}`
         ];
 
-        const studentNames = ride.ride_students
-            .filter(s => s?.profiles?.full_name)
-            .map((s) => [s.profiles.full_name]);
-
         const sheetData = [
             rideInfoRow,
             [],
-            ['أسماء الطلاب'],
-            ...studentNames
+            [...rideStudentHeaders],
+            ...rideStudentRows(ride)
         ];
 
         const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+        worksheet['!cols'] = [{wch:22},{wch:36},{wch:28},{wch:32}];
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, 'الرحلة');
         XLSX.writeFile(workbook, `ride-${ride.route_type}-${ride.date}.xlsx`);

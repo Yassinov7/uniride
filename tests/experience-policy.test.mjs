@@ -5,7 +5,8 @@ import { returnState } from '../src/lib/return-rides.mjs';
 import { executeAction } from '../src/lib/server/actions.mjs';
 test('policy validates same-day confirmation window and bounded reminder/cancellation input',()=>{
  assert.equal(experiencePolicyError(defaultExperiencePolicy),'');
- for(const change of [{return_open:'18:00'},{return_close:'07:00'},{return_close:'24:00'},{cancellation_days_before:-1},{ride_reminder_minutes:0},{extra:true}]) assert.ok(experiencePolicyError({...defaultExperiencePolicy,...change}));
+ for(const minutes of [1,2,3,4,5,180]) assert.equal(experiencePolicyError({...defaultExperiencePolicy,ride_reminder_minutes:minutes}),'');
+ for(const change of [{return_open:'18:00'},{return_close:'07:00'},{return_close:'24:00'},{cancellation_days_before:-1},{ride_reminder_minutes:0},{ride_reminder_minutes:1.5},{ride_reminder_minutes:181},{extra:true}]) assert.ok(experiencePolicyError({...defaultExperiencePolicy,...change}));
 });
 test('confirmation respects configured inclusive opening and exclusive closing',()=>{
  const policy={...defaultExperiencePolicy,return_open:'09:15',return_close:'17:45'};

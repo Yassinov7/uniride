@@ -129,7 +129,7 @@ export async function readData(db, user, resource, params) {
         const links = [];
         for (let i = 0; i < rides.length; i += 100) {
             links.push(...await allRows(() => db.from('ride_students')
-                .select('ride_id,student_id,profiles(full_name,gender)')
+                .select('ride_id,student_id,profiles(full_name,gender,locations(name),universities(name))')
                 .in('ride_id', rides.slice(i, i + 100).map(r => r.id)).order('ride_id').order('student_id')));
         }
         const grouped = new Map();

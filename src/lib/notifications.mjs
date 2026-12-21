@@ -21,6 +21,14 @@ export function formatNotification(event) {
     const schedule = [date && `يوم ${date}.`, bus && `الباص: ${bus}.`, departure && `موعد الانطلاق: ${departure}.`, university && `الجامعة: ${university}.`, eta && `الوصول المتوقع إلى جامعتك: ${eta}.`, clean(c.driver) && `السائق: ${clean(c.driver)}.`, clean(c.note) && `ملاحظة: ${clean(c.note)}.`].filter(Boolean).join(' ');
     let title = 'تحديث من UniRide', body = 'لديك تحديث جديد. افتح التطبيق للاطلاع على التفاصيل.', href = admin ? '/admin/notifications' : '/student/notifications';
     switch (event.kind) {
+        case 'wallet_debt_reminder': {
+            const balance = Number(c.balance);
+            const amount = Number.isFinite(balance) && balance < 0 ? Math.abs(balance) : null;
+            const text = amount === null ? '' : amount < 1e-20 ? String(amount) : amount.toLocaleString('ar-SY', { maximumFractionDigits: 20 });
+            title = 'تذكير بتسديد رصيدك المستحق';
+            body = `${text ? `عليك دفع مبلغ ${text} ل.س بحسب رصيدك وقت التذكير. ` : 'يرجى مراجعة المبلغ المستحق في محفظتك. '}اشحن حسابك وسدّد المستحقات قبل نهاية يوم ${day(c.deadline_date) || 'الخميس'}. بعد الدفع، أرسل إثبات الدفع للمشرف لتأكيد الشحن وتحديث الرصيد.`;
+            href = '/student/wallet/payment'; break;
+        }
         case 'announcement': title = clean(c.title) || 'تنويه من إدارة النقل'; body = typeof c.body === 'string' ? c.body.slice(0,1000) : 'افتح مركز الإشعارات للاطلاع على التنويه.'; break;
         case 'private_new': title = 'طلب نقل خاص جديد'; body = `${student || 'أحد الطلاب'} طلب ${c.vehicle === 'taxi' ? 'تكسيًا خاصًا' : 'فانًا خاصًا'}${date ? ` يوم ${date}` : ''}. افتح الطلب لمراجعة التفاصيل والتواصل معه.`; href = '/admin/private-requests'; break;
         case 'private_changed': title = 'تحديث طلب النقل الخاص'; body = `حالة طلبك${date ? ` ليوم ${date}` : ''}: ${{accepted:'تم قبول الطلب',rejected:'تعذّر قبول الطلب',completed:'مكتمل'}[c.status] || 'تم التحديث'}.${clean(c.note) ? ` رسالة المشرف: ${clean(c.note)}` : ''} افتح الطلب لعرض التفاصيل.`; href = '/student/private-request'; break;
