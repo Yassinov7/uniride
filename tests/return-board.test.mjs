@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { confirmationLabel, confirmationTime, filterReturnBoard } from '../src/lib/return-board.mjs';
+import { confirmationLabel, confirmationTime, filterReturnBoard, returnBoardStatus } from '../src/lib/return-board.mjs';
 
 const person = (id, ready, assigned, confirmed_at, university = 'a') => ({ student_id: id, ready, assigned, confirmed_at, profiles: { full_name: id, university_id: university } });
 const students = [
@@ -13,9 +13,9 @@ const students = [
     person('assigned-confirmed', true, true, '2026-12-21T07:00:00Z', 'b'),
 ];
 
-test('confirmed filter sorts by the actual instant oldest first, keeps assigned confirmations and puts unknown history last', () => {
+test('confirmed filter sorts by the actual instant oldest first, excludes already assigned students and puts unknown history last', () => {
     const snapshot = JSON.stringify(students);
-    assert.deepEqual(filterReturnBoard(students, { status: 'confirmed' }).map(student => student.student_id), ['assigned-confirmed', 'early', 'later', 'unknown']);
+    assert.deepEqual(filterReturnBoard(students, { status: 'confirmed' }).map(student => student.student_id), ['early', 'later', 'unknown']);
     assert.equal(JSON.stringify(students), snapshot);
 });
 
@@ -36,7 +36,7 @@ test('timestamps require an explicit zone and labels always show Damascus time w
         assert.equal(confirmationLabel(value), 'وقت التأكيد غير متوفر');
     }
     const time = '2026-12-21T08:00:00Z';
-    const expected = new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(time));
+    const expected = new Intl.DateTimeFormat('ar-SY-u-nu-latn', { hour12: true, timeZone: 'Asia/Damascus', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(time));
     assert.equal(confirmationLabel(time), expected);
 });
 
@@ -51,4 +51,16 @@ test('v8 preserves v5 confirmation guards and replay behavior while recording se
     assert.notEqual(expected, extract(original));
     assert.equal(extract(migration), expected);
     assert.doesNotMatch(migration, /UPDATE public\.return_candidates|DEFAULT now\(|DEFAULT clock_timestamp\(/i);
+});
+
+test('current status chips form disjoint lists and compose with university and search', () => {
+    const items = [...students, { ...person('outside-ready', true, false, null), excluded: true }, { ...person('outside-offline', false, false, null), excluded: true }];
+    const states = ['confirmed', 'campus', 'assigned', 'excluded'];
+    const lists = states.map(status => filterReturnBoard(items, { status }));
+    const ids = lists.flat().map(item => item.student_id);
+    assert.equal(ids.length, items.length); assert.equal(new Set(ids).size, items.length);
+    assert.deepEqual(filterReturnBoard(items, { status: 'assigned' }).map(item => item.student_id).sort(), ['assigned-confirmed', 'assigned-offline']);
+    assert.deepEqual(filterReturnBoard(items, { status: 'assigned', university: 'b', q: 'confirmed' }).map(item => item.student_id), ['assigned-confirmed']);
+    assert.equal(filterReturnBoard(items, { status: 'all' }).length, items.length);
+    assert.equal(returnBoardStatus({ ready: true, assigned: true, excluded: true }), 'assigned');
 });

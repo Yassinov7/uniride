@@ -1,4 +1,7 @@
 'use client';
+import { latinDigits, clock12 } from '@/lib/ui-format.mjs';
+import TimePicker from '@/components/ui/TimePicker';
+
 import BusName from '@/components/BusName';
 import DailyGoExport from '@/components/DailyGoExport';
 import { rideStudentHeaders, rideStudentRows } from '@/lib/daily-ride-export.mjs';
@@ -74,14 +77,17 @@ export default function RidesManagement() {
     );
 
     const handleRemoveStudent = async (student) => {
+        let managed;
+        try { const context=await apiData('admin-booking-day-context',{student:student.student_id,date:selectedRide.date}); managed=context.data.length>0; }
+        catch(error){toast.error(error.message);return;}
         const result = await Swal.fire({
             title: 'تأكيد الإزالة',
-            text: `هل تريد إزالة ${student.profiles?.full_name} من الرحلة؟`,
+            text: managed ? 'إزالة من التوزيع فقط؛ يبقى الحجز ورصيده محفوظين. للإلغاء والاسترداد افتح طلبات الحجز وراجع معاينة الإلغاء.' : `هل تريد إزالة ${student.profiles?.full_name} من الرحلة؟`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'نعم، احذف',
             cancelButtonText: 'إلغاء',
-            input: selectedRide.route_type === 'go' ? 'checkbox' : undefined,
+            input: !managed && selectedRide.route_type === 'go' ? 'checkbox' : undefined,
             inputPlaceholder: 'استرجاع الرصيد تلقائيًا للطالب',
         });
 
@@ -162,7 +168,7 @@ export default function RidesManagement() {
         const rideInfoRow = [
             `نوع الرحلة: ${ride.route_type === 'go' ? 'ذهاب' : 'عودة'}`,
             `التاريخ: ${ride.date}`,
-            `الساعة: ${ride.time}`,
+            `الساعة: ${clock12(ride.time)}`,
             `اسم الباص: ${ride.buses?.name || ''}`
         ];
 
@@ -267,7 +273,7 @@ export default function RidesManagement() {
                 : !filteredRides.length ? <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-blue-500 shadow-sm"><BusFront size={26} /></div><h3 className="font-semibold text-slate-900">لا توجد رحلات لهذا اليوم</h3><p className="mt-2 text-sm text-slate-500">جرّب يومًا آخر أو بدّل اتجاه الرحلة من الفلاتر أعلاه.</p></div>
                 : <div className="grid gap-4 sm:grid-cols-2">{filteredRides.map(ride => <article key={ride.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-300 hover:shadow-md">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{routeType === 'go' ? 'ذهاب' : 'عودة'}</span><div className="flex gap-1"><button type="button" onClick={() => startEditingRide(ride)} aria-label="تعديل الرحلة" title="تعديل الرحلة" className="rounded-lg p-3 text-slate-500 hover:bg-blue-50 hover:text-blue-600"><Pencil size={17} /></button><button type="button" onClick={() => handleDeleteRide(ride)} disabled={ride.ride_students.length > 0} aria-label="حذف الرحلة" title={ride.ride_students.length ? 'يمكن حذف الرحلات الفارغة فقط' : 'حذف الرحلة'} className="rounded-lg p-3 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"><Trash2 size={17} /></button></div></div>
-                    <button type="button" onClick={() => setSelectedRide(ride)} className="w-full space-y-4 p-5 text-right focus-visible:outline-2 focus-visible:outline-blue-500"><div className="flex items-center justify-between"><span dir="ltr" className="text-2xl font-bold tabular-nums text-slate-900">{ride.time?.slice(0,5)}</span><span className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><Users size={16} />{ride.ride_students.length} طالب</span></div><div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-400">{ride.date}</span><span className="font-semibold text-blue-600">عرض الطلاب والتفاصيل ←</span></div></button><div className="flex items-center gap-2 px-5 pb-4 text-sm text-slate-600"><BusFront size={17} /><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} /></div>
+                    <button type="button" onClick={() => setSelectedRide(ride)} className="w-full space-y-4 p-5 text-right focus-visible:outline-2 focus-visible:outline-blue-500"><div className="flex items-center justify-between"><span dir="ltr" className="text-2xl font-bold tabular-nums text-slate-900">{clock12(ride.time)}</span><span className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><Users size={16} />{ride.ride_students.length} طالب</span></div><div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-400">{ride.date}</span><span className="font-semibold text-blue-600">عرض الطلاب والتفاصيل ←</span></div></button><div className="flex items-center gap-2 px-5 pb-4 text-sm text-slate-600"><BusFront size={17} /><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} /></div>
                 </article>)}</div>}
             </section>
 
@@ -289,8 +295,7 @@ export default function RidesManagement() {
                         <div className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">الساعة</label>
-                                <input
-                                    type="time"
+                                <TimePicker 
                                     value={editForm.time}
                                     onChange={(e) => setEditForm({ ...editForm, time: e.target.value })}
                                     className="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -307,7 +312,7 @@ export default function RidesManagement() {
                                     <option value="">اختر باص</option>
                                     {buses.map((bus) => (
                                         <option key={bus.id} value={bus.id}>
-                                            {bus.name}
+                                            {latinDigits(bus.name)}
                                         </option>
                                     ))}
                                 </ModernSelect>
@@ -349,7 +354,7 @@ export default function RidesManagement() {
                 <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
                     <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-5 text-right shadow-xl">
                         <h2 className="text-lg font-bold text-blue-700 flex items-center gap-2">
-                            <MoveRight size={20} /> اختر الرحلة الجديدة لـ {studentToMove.profiles?.full_name}
+                            <MoveRight size={20} /> اختر الرحلة الجديدة لـ {latinDigits(studentToMove.profiles?.full_name)}
                         </h2>
 
                         <ul className="space-y-3 max-h-72 overflow-y-auto">
@@ -359,7 +364,7 @@ export default function RidesManagement() {
                                 availableRides.map((ride) => (
                                     <li key={ride.id} className="flex justify-between items-center bg-gray-50 border rounded px-3 py-2">
                                         <span className="text-sm font-medium text-gray-800">
-                                            {ride.time} - <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name} />
+                                            {clock12(ride.time)} - <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name} />
                                         </span>
                                         <button
                                             onClick={() => handleTransferStudent(ride.id)}
@@ -399,7 +404,7 @@ export default function RidesManagement() {
                                         className="flex justify-between items-center bg-gray-50 border rounded px-3 py-2"
                                     >
                                         <span className="text-sm font-medium text-gray-800">
-                                            {student.profiles?.full_name}
+                                            {latinDigits(student.profiles?.full_name)}
                                             {selectedRide.route_type === 'return' && <span className={`mt-1 block text-xs ${student.ready ? 'text-emerald-700' : 'text-amber-700'}`}>{student.ready ? 'أكد انتهاء دوامه' : 'لم يؤكد انتهاء دوامه — يمكنك إضافته بعد التواصل معه'}</span>}
                                         </span>
                                         <div className="flex gap-2">

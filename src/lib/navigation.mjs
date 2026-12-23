@@ -1,5 +1,6 @@
 export const navigation = {
     admin: [
+        { href: '/admin/notes', name: 'مفكرتي', icon: 'create', group: 'مساحتك', description: 'ملاحظات خاصة بالمشرف' },
         { href: '/admin', name: 'الرئيسية', icon: 'home', group: 'مساحتك', description: 'اختصارات العمل اليومي' },
         { href: '/admin/requests', name: 'طلبات الحجز', icon: 'requests', group: 'الرحلات', description: 'مراجعة الطلبات واعتمادها' },
         { href: '/admin/manage', name: 'إدارة الرحلات', icon: 'bus', group: 'الرحلات', description: 'الرحلات والطلاب حسب اليوم' },
@@ -30,7 +31,7 @@ for (const role of ['admin', 'student']) navigation[role].push(
     { href: `/${role}/guide`, name: 'دليل الاستخدام', icon: 'help', group: 'المساعدة', description: 'خطوات استخدام التطبيق' },
     { href: `/${role}/about`, name: 'عن التطبيق', icon: 'info', group: 'المساعدة', description: 'UniRide وتطوير وصلة' },
 );
-navigation.admin.push({ href: '/admin/settings', name: 'إعدادات المواعيد', icon: 'settings', group: 'الإعدادات', description: 'مواعيد الإلغاء والتأكيد والتذكيرات' });
+navigation.admin.push({ href: '/admin/settings', name: 'إعدادات الحجز والمواعيد', icon: 'settings', group: 'الإعدادات', description: 'سياسة الخصم والإلغاء والمواعيد والتذكيرات' });
 navigation.admin.push({ href: '/admin/private-requests', name: 'طلبات النقل الخاص', icon: 'bus', group: 'الطلبات', description: 'طلبات الفان والتكسي الخاص' });
 navigation.student.push({ href: '/student/private-request', name: 'فان أو تكسي خاص', icon: 'bus', group: 'رحلاتي', description: 'طلب مستقل للتنسيق مع المشرف' });
 

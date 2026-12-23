@@ -11,5 +11,5 @@ export function walletMoney(value) {
     const number = Number(value);
     if (!Number.isFinite(number)) return 'غير متاح';
     if (number !== 0 && Math.abs(number) < 1e-20) return String(number);
-    return number.toLocaleString('ar-SY', { maximumFractionDigits: 20 });
+    return number.toLocaleString('ar-SY-u-nu-latn', { maximumFractionDigits: 20 });
 }

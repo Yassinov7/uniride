@@ -22,7 +22,7 @@ export function loginError(error) {
 }
 
 // One session coordinator; dependencies are injected for real behavioral tests.
-export function createSessionManager({ getSession, verify, publish, onIdentityChange, timeoutMs = 12000 }) {
+export function createSessionManager({ getSession, renewSession, verify, publish, onIdentityChange, timeoutMs = 12000 }) {
     let generation = 0;
     let identity;
     let currentUser = null;
@@ -56,7 +56,17 @@ export function createSessionManager({ getSession, verify, publish, onIdentityCh
                     changeIdentity(session.user.id);
                     publish({ user: null, status: 'checking', sessionError: '' });
                 }
-                const profile = await verify(session.access_token, controller.signal);
+                let profile;
+                try { profile = await verify(session.access_token, controller.signal); }
+                catch (error) {
+                    if (error.status !== 401 || !renewSession || controller.signal.aborted) throw error;
+                    const renewed = await renewSession();
+                    if (renewed.error) throw renewed.error;
+                    if (version !== generation || controller.signal.aborted) return null;
+                    const fresh = renewed.data?.session;
+                    if (!fresh || fresh.user.id !== session.user.id) throw Object.assign(new Error('Session expired'), { status: 401 });
+                    profile = await verify(fresh.access_token, controller.signal);
+                }
                 if (profile.id !== session.user.id) throw new Error('Session identity mismatch');
                 if (!['admin', 'student'].includes(profile.role)) throw Object.assign(new Error('Unrecognized role'), { status: 403 });
                 return { profile };

@@ -5,7 +5,7 @@ import ControlPopup, { controlLabel, setNativeValue } from './ControlPopup';
 import ModernSelect from './ModernSelect';
 import { availableDate, calendarInput, monthGrid, moveDate, moveMonth, validDate } from '@/lib/form-controls.mjs';
 import { damascusClock } from '@/lib/return-rides.mjs';
-const monthNames = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat('ar-SY', { month: 'long', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(Date.UTC(2026, index, 15))));
+const monthNames = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { month: 'long', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(Date.UTC(2026, index, 15))));
 function Calendar({ selected, min, max, required, choose }) {
     const today = damascusClock().date;
     const initial = availableDate(selected, min, max) ? selected : validDate(min) && today < min ? min : validDate(max) && today > max ? max : today;
@@ -37,6 +37,6 @@ export default function DatePicker({ value, defaultValue = '', className = '', o
     const current = value ?? internal;
     useEffect(() => { setLabel(controlLabel(trigger.current, 'اختر التاريخ')); }, []);
     const show = () => { if (!trigger.current.matches(':disabled')) setOpen(true); };
-    const display = validDate(current) ? new Intl.DateTimeFormat('ar-SY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(`${current}T12:00:00Z`)) : 'اختر التاريخ';
+    const display = validDate(current) ? new Intl.DateTimeFormat('ar-SY-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(`${current}T12:00:00Z`)) : 'اختر التاريخ';
     return <span data-control-root className={`control-shell ${className.includes('flex-1') ? 'flex-1' : ''}`}><button {...Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith('aria-') || ['title', 'onBlur', 'onFocus'].includes(key)))} ref={trigger} id={id} type="button" role="combobox" aria-controls={open ? `${generated}-popup` : undefined} aria-required={required || undefined} disabled={disabled} aria-label={props['aria-label'] || label} aria-haspopup="dialog" aria-expanded={open} aria-invalid={props['aria-invalid'] || invalid || undefined} onClick={show} className={`control-trigger ${className}`}><span className="min-w-0 flex-1 truncate text-right">{display}</span><CalendarDays size={17} className="shrink-0 text-blue-500" /></button><input {...props} ref={native} type="date" min={min} max={max} value={current} disabled={disabled} required={required} tabIndex={-1} aria-hidden="true" onInvalid={event => { event.preventDefault(); setInvalid(true); show(); }} onChange={event => { setInternal(event.target.value); setInvalid(false); onChange?.(event); }} className="sr-only" />{open && <ControlPopup id={`${generated}-popup`} trigger={trigger} title={props['aria-label'] || label} onClose={() => setOpen(false)}><Calendar selected={current} min={min} max={max} required={required} choose={date => { setNativeValue(native.current, date); setInvalid(false); setOpen(false); }} /></ControlPopup>}</span>;
 }

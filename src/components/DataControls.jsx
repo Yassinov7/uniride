@@ -11,7 +11,7 @@ export function DataStatus({ loading, error, onRetry }) {
 export function Pagination({ page, pageSize = 50, count, loading, setPage }) {
     const pages = Math.max(1, Math.ceil(count / pageSize));
     return <nav aria-label="صفحات النتائج" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-3 text-sm" dir="rtl">
-        <span aria-live="polite">{count.toLocaleString()} نتيجة · الصفحة {page + 1} من {pages}</span>
+        <span aria-live="polite">{count.toLocaleString('en-US')} نتيجة · الصفحة {page + 1} من {pages}</span>
         <div className="flex gap-2">
             <button type="button" disabled={loading || page === 0} onClick={() => setPage(page - 1)} className="rounded border px-4 py-2 disabled:opacity-40">السابق</button>
             <button type="button" disabled={loading || (page + 1) * pageSize >= count} onClick={() => setPage(page + 1)} className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-40">التالي</button>

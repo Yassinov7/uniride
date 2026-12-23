@@ -1,4 +1,5 @@
 'use client';
+import { latinDigits } from '@/lib/ui-format.mjs';
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import usePagedData from '@/hooks/usePagedData';
@@ -19,10 +20,10 @@ export default function TransactionHistory({ admin = false }) {
             <table className="min-w-full text-sm text-right"><thead className="bg-blue-50 text-blue-800"><tr>
                 <th className="p-3">التاريخ</th>{admin && <th className="p-3">الطالب</th>}<th className="p-3">المبلغ (ل.س)</th><th className="p-3">الوصف</th>{admin && <th className="p-3">بواسطة</th>}
             </tr></thead><tbody>{result.data.map(t => <tr key={t.id} className="border-t hover:bg-blue-50">
-                <td className="p-3 whitespace-nowrap">{dayjs(t.created_at).format('YYYY-MM-DD HH:mm')}</td>
-                {admin && <td className="p-3 whitespace-nowrap font-semibold">{t.profiles?.full_name || '—'}</td>}
-                <td className={`p-3 whitespace-nowrap font-semibold ${t.amount < 0 ? 'text-red-600' : 'text-green-700'}`}>{Number(t.amount).toLocaleString()}</td>
-                <td className="p-3">{t.description || '—'}</td>{admin && <td className="p-3">{t.admin?.full_name || 'تلقائي'}</td>}
+                <td className="p-3 whitespace-nowrap">{dayjs(t.created_at).format("YYYY-MM-DD h:mm A")}</td>
+                {admin && <td className="p-3 whitespace-nowrap font-semibold">{latinDigits(t.profiles?.full_name || '—')}</td>}
+                <td className={`p-3 whitespace-nowrap font-semibold ${t.amount < 0 ? 'text-red-600' : 'text-green-700'}`}>{Number(t.amount).toLocaleString('en-US')}</td>
+                <td className="p-3">{latinDigits(t.description || '—')}</td>{admin && <td className="p-3">{latinDigits(t.admin?.full_name || 'تلقائي')}</td>}
             </tr>)}</tbody></table></div> : <p className="rounded-lg bg-white p-6 text-center text-gray-500">لا توجد معاملات تطابق الفلاتر.</p>)}
         <Pagination {...result} />
     </div>;

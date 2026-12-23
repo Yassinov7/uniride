@@ -1,4 +1,5 @@
 'use client';
+import { latinDigits, clock12 } from '@/lib/ui-format.mjs';
 import BusName from '@/components/BusName';
 import RideStopsEditor from '@/components/RideStopsEditor';
 
@@ -55,7 +56,7 @@ export default function RideDetailsModal({ ride, onClose, onAdd, onTransfer, onR
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
                 <RideStopsEditor key={ride.id} ride={ride} /><dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl bg-slate-50 p-3"><dt className="flex items-center gap-1.5 text-xs text-slate-500"><Clock3 size={14} />وقت الانطلاق</dt><dd dir="ltr" className="mt-2 text-right text-2xl font-bold tabular-nums">{ride.time?.slice(0, 5)}</dd></div>
+                    <div className="rounded-2xl bg-slate-50 p-3"><dt className="flex items-center gap-1.5 text-xs text-slate-500"><Clock3 size={14} />وقت الانطلاق</dt><dd dir="ltr" className="mt-2 text-right text-2xl font-bold tabular-nums">{clock12(ride.time)}</dd></div>
                     <div className="rounded-2xl bg-slate-50 p-3"><dt className="flex items-center gap-1.5 text-xs text-slate-500"><CalendarDays size={14} />التاريخ</dt><dd className="mt-2 text-sm font-semibold">{dayjs(ride.date).locale('ar').format('dddd، D MMMM')}</dd><dd className="mt-1 text-xs text-slate-400">{ride.date}</dd></div>
                     <div className="col-span-2 flex items-center justify-between rounded-2xl bg-blue-50 p-3 sm:col-span-1 sm:block"><dt className="flex items-center gap-1.5 text-xs text-blue-600"><Users size={14} />الطلاب المسجلون</dt><dd className="text-2xl font-bold text-blue-700 sm:mt-2">{students.length}</dd></div>
                 </dl>
@@ -64,7 +65,7 @@ export default function RideDetailsModal({ ride, onClose, onAdd, onTransfer, onR
                 {!students.length ? <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-9 text-center"><Users size={28} className="mx-auto mb-3 text-slate-300" /><p className="font-medium text-slate-700">لا يوجد طلاب في هذه الرحلة بعد</p><p className="mt-2 text-sm text-slate-500">يمكنك إضافة الطلاب من الزر أدناه.</p></div>
                     : !filtered.length ? <div role="status" className="rounded-2xl bg-slate-50 p-7 text-center"><p className="text-sm text-slate-600">لا يوجد طالب مطابق لهذا الاسم</p><button type="button" onClick={() => setSearch('')} className="mt-3 min-h-11 px-3 text-sm font-semibold text-blue-600">مسح البحث</button></div>
                     : <ol className="space-y-2">{filtered.map((student, index) => <li key={student.student_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 p-3 transition hover:bg-slate-50">
-                        <div className="flex min-w-0 flex-1 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-semibold tabular-nums text-slate-500">{index + 1}</span><span className="break-words text-sm font-medium">{student.profiles?.full_name || 'طالب بدون اسم'}</span></div>
+                        <div className="flex min-w-0 flex-1 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-semibold tabular-nums text-slate-500">{index + 1}</span><span className="break-words text-sm font-medium">{latinDigits(student.profiles?.full_name || 'طالب بدون اسم')}</span></div>
                         <div className="flex shrink-0 gap-1"><button type="button" onClick={() => onTransfer(student)} aria-label={'نقل ' + (student.profiles?.full_name || 'الطالب')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-blue-600 hover:bg-blue-50"><ArrowRightLeft size={15} />نقل</button><button type="button" onClick={() => onRemove(student)} aria-label={'إزالة ' + (student.profiles?.full_name || 'الطالب')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-red-500 hover:bg-red-50"><Trash2 size={15} />إزالة</button></div>
                     </li>)}</ol>}
             </div>

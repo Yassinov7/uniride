@@ -1,4 +1,5 @@
 'use client';
+import { latinDigits } from '@/lib/ui-format.mjs';
 import { Children, isValidElement, useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import ControlPopup, { controlLabel, setNativeValue } from './ControlPopup';
@@ -7,7 +8,7 @@ function text(value) { return Children.toArray(value).map(item => isValidElement
 function flatten(children, group = '', inherited = false) {
     return Children.toArray(children).flatMap(child => {
         if (!isValidElement(child)) return [];
-        if (child.type === 'option') return [{ value: String(child.props.value ?? text(child.props.children)), label: text(child.props.children), disabled: !!child.props.disabled || inherited, group }];
+        if (child.type === 'option') return [{ value: String(child.props.value ?? text(child.props.children)), label: latinDigits(text(child.props.children)), disabled: !!child.props.disabled || inherited, group }];
         return flatten(child.props.children, child.type === 'optgroup' ? child.props.label : group, inherited || !!child.props.disabled);
     });
 }

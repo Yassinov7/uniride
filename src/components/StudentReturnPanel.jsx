@@ -1,4 +1,6 @@
 'use client';
+import { latinDigits, clock12 } from '@/lib/ui-format.mjs';
+import StudentReturnSchedule from './StudentReturnSchedule';
 import BusName from '@/components/BusName';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -10,6 +12,7 @@ import { useUserStore } from '@/store/userStore';
 import SupervisorCard from '@/components/SupervisorCard';
 
 const descriptions = {
+    excluded: ['أنت خارج العودة اليوم', 'حدد المشرف أنك لن تستخدم عودة اليوم. تواصل معه لإعادتك للقائمة عند الحاجة.'],
     ready: ['هل انتهى دوامك؟', 'أكد جاهزيتك ليتمكن المشرف من توزيعك على رحلة العودة. التأكيد لا يحجز مقعداً تلقائياً.'],
     waiting: ['تم تأكيد انتهاء دوامك', 'أنت بانتظار توزيع المشرف. ستظهر رحلة العودة هنا بعد تسجيلك عليها.'],
     assigned: ['رحلة عودتك اليوم', 'أنت موزّع على رحلة العودة. المواعيد المعروضة تقديرية وليست تتبعاً مباشراً.'],
@@ -53,14 +56,14 @@ function ReturnContent({ compact, userId }) {
     };
     const data = snapshot.data;
     let text = data ? descriptions[data.state] : null;
-    if (data?.policy && ['early', 'closed', 'ready'].includes(data.state)) text = [data.state === 'ready' ? 'يمكنك تأكيد انتهاء دوامك' : 'تأكيد انتهاء الدوام غير متاح الآن', `التأكيد متاح من ${data.policy.return_open} حتى قبل ${data.policy.return_close} بتوقيت دمشق، وفق إعدادات المشرف.`];
+    if (data?.policy && ['early', 'closed', 'ready'].includes(data.state)) text = [data.state === 'ready' ? 'يمكنك تأكيد انتهاء دوامك' : 'تأكيد انتهاء الدوام غير متاح الآن', `التأكيد متاح من ${clock12(data.policy.return_open)} حتى قبل ${clock12(data.policy.return_close)} بتوقيت دمشق، وفق إعدادات المشرف.`];
     return <div dir="rtl" className={compact ? 'space-y-4' : 'mx-auto mb-24 max-w-3xl space-y-5 p-4'}>
         <section aria-busy={snapshot.loading || busy} className="space-y-4 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm"><header className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-bold text-slate-900"><BusFront size={21} className="text-blue-600" />عودة اليوم</h2><button type="button" onClick={refresh} disabled={snapshot.loading || busy} aria-label="تحديث حالة العودة" className="min-h-11 rounded-xl bg-slate-50 p-3 text-slate-600 disabled:opacity-40"><RefreshCw size={17} className={snapshot.loading ? 'motion-safe:animate-spin' : ''} /></button></header>
             {snapshot.loading ? <p role="status" className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">جارٍ تحميل حالة العودة…</p> : snapshot.error ? <div role="alert" className="rounded-xl bg-amber-50 p-4 text-sm leading-7 text-amber-900">{snapshot.error}<button type="button" onClick={refresh} className="min-h-11 px-2 font-semibold underline">إعادة المحاولة</button></div> : data && <>
                 <p className="text-xs text-slate-500">{data.clock.date} · بتوقيت دمشق</p><h3 className="flex items-center gap-2 font-semibold text-slate-800">{['waiting', 'assigned'].includes(data.state) && <CheckCircle2 size={19} className="text-emerald-600" />}{text[0]}</h3><p className="text-sm leading-7 text-slate-500">{text[1]}</p>
-                {data.ride && <dl className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-500">الباص</dt><dd className="mt-2 text-sm font-bold text-slate-800"><BusName busId={data.ride.bus_id || data.ride.buses?.id} name={data.ride.buses?.name || 'لم يُحدد الاسم'} /></dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-500">انطلاق رحلة العودة</dt><dd dir="ltr" className="mt-2 text-right text-sm font-bold text-slate-800">{data.ride.time?.slice(0, 5)}</dd></div><div className="rounded-xl bg-blue-50 p-4 sm:col-span-2"><dt className="flex items-center gap-2 text-xs text-blue-700"><Clock3 size={15} />وصول الباص لاستقبالك في {data.university || 'جامعتك'}</dt><dd className="mt-2 text-sm font-bold text-blue-900">{data.stop ? `${data.stop.eta.slice(0, 5)} — موعد متوقع` : 'لم يُحدّد موعد جامعتك بعد؛ لا تعتمد وقت الانطلاق كموعد وصول.'}</dd>{data.stop?.note && <p className="mt-2 text-xs leading-7 text-blue-800">{data.stop.note}</p>}</div></dl>}
+                <StudentReturnSchedule data={data} />{data.ride && <dl className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-500">الباص</dt><dd className="mt-2 text-sm font-bold text-slate-800"><BusName busId={data.ride.bus_id || data.ride.buses?.id} name={data.ride.buses?.name || 'لم يُحدد الاسم'} /></dd></div><div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-500">انطلاق رحلة العودة</dt><dd dir="ltr" className="mt-2 text-right text-sm font-bold text-slate-800">{clock12(data.ride.time)}</dd></div><div className="rounded-xl bg-blue-50 p-4 sm:col-span-2"><dt className="flex items-center gap-2 text-xs text-blue-700"><Clock3 size={15} />وصول الباص لاستقبالك في {data.university || 'جامعتك'}</dt><dd className="mt-2 text-sm font-bold text-blue-900">{data.stop ? `${clock12(data.stop.eta)} — موعد متوقع` : 'لم يُحدّد موعد جامعتك بعد؛ لا تعتمد وقت الانطلاق كموعد وصول.'}</dd>{data.stop?.note && <p className="mt-2 text-xs leading-7 text-blue-800">{latinDigits(data.stop.note)}</p>}</div></dl>}
                 {data.canConfirm && <button type="button" disabled={busy} onClick={confirm} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white disabled:opacity-50"><CheckCircle2 size={19} />{busy ? 'جارٍ التأكيد…' : 'أنهيت دوامي — جاهز للعودة'}</button>}
-                <p className="rounded-xl bg-slate-50 p-3 text-xs leading-7 text-slate-500">لا يترتب على تأكيد العودة أو توزيعك عليها خصم جديد. تتحدث الحالة تلقائياً كل دقيقة أثناء فتح الصفحة.</p>
+                <p className="rounded-xl bg-slate-50 p-3 text-xs leading-7 text-slate-500">تأكيد انتهاء الدوام لا ينفذ خصمًا. أي خصم عند توزيع العودة يعتمد سياسة حجز اليوم المحفوظة. تتحدث الحالة تلقائياً كل دقيقة أثناء فتح الصفحة.</p>
                 {compact && <Link href="/student/return" className="inline-flex min-h-11 items-center text-sm font-semibold text-blue-600">فتح صفحة العودة والتواصل مع المشرف ←</Link>}
             </>}
         </section>

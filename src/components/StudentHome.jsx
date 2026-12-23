@@ -1,4 +1,5 @@
 'use client';
+import { latinDigits } from '@/lib/ui-format.mjs';
 import BusName from '@/components/BusName';
 
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ import StudentReturnPanel from '@/components/StudentReturnPanel';
 
 const pending = () => ({ loading: true, error: '', data: null });
 const initial = () => ({ wallet: pending(), rides: pending(), requests: pending() });
-const dateLabel = date => new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00+03:00`));
+const dateLabel = date => new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00+03:00`));
 const linkStyle = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500';
 
 function PanelState({ value, onRetry, children }) {
@@ -78,12 +79,12 @@ export default function StudentHome() {
     const request = groupRequests(values.requests.data || [])[0];
     const status = request ? requestStatus(request.status) : null;
     const needsProfile = !user?.full_name?.trim() || !user?.university_id || user?.location_id == null || !user?.gender;
-    const timeLabel = ride ? new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(`${ride.date}T${ride.time}+03:00`)) : '';
+    const timeLabel = ride ? new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(`${ride.date}T${ride.time}+03:00`)) : '';
 
     return <div dir="rtl" className="mx-auto mb-20 max-w-6xl space-y-5 p-4 text-right">
         <section className="relative overflow-hidden rounded-3xl bg-blue-700 p-6 text-white sm:p-8">
             <BusFront aria-hidden="true" size={170} className="pointer-events-none absolute -bottom-12 -left-7 -rotate-12 text-blue-600/70" />
-            <div className="relative"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-blue-100">{date ? dateLabel(date) : 'أهلًا بك في UniRide'}</p><button type="button" onClick={refresh} disabled={loading || !date} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/25 px-3 text-xs disabled:opacity-60"><RefreshCw size={15} className={loading ? 'motion-safe:animate-spin' : ''} />{loading ? 'جارٍ التحديث' : 'تحديث البيانات'}</button></div><h1 className="mt-4 break-words text-2xl font-bold leading-relaxed">مرحبًا، {user?.full_name || 'أهلًا بك'} 👋</h1><p className="mt-2 text-sm leading-7 text-blue-100">رحلتك وطلباتك ورصيدك، كل ما تحتاجه ليومك الجامعي.</p><Link href="/student/request" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-xl bg-white px-5 text-sm font-semibold text-blue-700">طلب حجز<ArrowLeft size={17} /></Link></div>
+            <div className="relative"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-blue-100">{date ? dateLabel(date) : 'أهلًا بك في UniRide'}</p><button type="button" onClick={refresh} disabled={loading || !date} className="flex min-h-11 items-center gap-2 rounded-xl border border-white/25 px-3 text-xs disabled:opacity-60"><RefreshCw size={15} className={loading ? 'motion-safe:animate-spin' : ''} />{loading ? 'جارٍ التحديث' : 'تحديث البيانات'}</button></div><h1 className="mt-4 break-words text-2xl font-bold leading-relaxed">مرحبًا، {latinDigits(user?.full_name || 'أهلًا بك')} 👋</h1><p className="mt-2 text-sm leading-7 text-blue-100">رحلتك وطلباتك ورصيدك، كل ما تحتاجه ليومك الجامعي.</p><Link href="/student/request" className="mt-5 inline-flex min-h-11 items-center gap-3 rounded-xl bg-white px-5 text-sm font-semibold text-blue-700">طلب حجز<ArrowLeft size={17} /></Link></div>
         </section>
         {needsProfile && <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"><div><h2 className="font-semibold text-amber-900">أكمل ملفك لتسهيل الحجز</h2><p className="mt-1 text-sm leading-6 text-amber-800">راجع الاسم والجامعة والمنطقة والجنس قبل إرسال طلبك.</p></div><Link href="/student/profile" className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-semibold text-amber-900">إكمال الملف</Link></section>}
         <div className="grid items-start gap-4 lg:grid-cols-3">

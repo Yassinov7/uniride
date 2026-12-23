@@ -46,12 +46,12 @@ export function filterUpcomingRides(records, period, today) {
 
 export function rideDateLabel(date) {
     if (!validRideDate(date)) return 'التاريخ غير متاح';
-    return new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    return new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         .format(new Date(`${date}T12:00:00+03:00`));
 }
 
 export function rideTimeLabel(ride) {
     if (!validSchedule(ride)) return 'الوقت غير متاح';
-    return new Intl.DateTimeFormat('ar-SY', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true })
+    return new Intl.DateTimeFormat('ar-SY-u-nu-latn', { timeZone: 'Asia/Damascus', hour: 'numeric', minute: '2-digit', hour12: true })
         .format(new Date(`${ride.date}T${ride.time}+03:00`));
 }

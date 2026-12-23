@@ -1,4 +1,5 @@
 export const requestStatuses = {
+    cancelled: { label: 'ملغى', style: 'bg-slate-100 text-slate-600' },
     pending: { label: 'قيد المراجعة', style: 'bg-amber-50 text-amber-700' },
     approved: { label: 'مقبول', style: 'bg-emerald-50 text-emerald-700' },
     assigned: { label: 'موزع على رحلة', style: 'bg-blue-50 text-blue-700' },
@@ -22,7 +23,7 @@ export function groupRequests(records) {
         return { key, group_id: base.group_id, student_id: base.student_id, actionable: Boolean(base.group_id && base.student_id),
             student_name: base.profiles?.full_name || 'طالب بدون اسم', gender: base.profiles?.gender,
             university: base.profiles?.universities?.name || 'جامعة غير محددة', location: base.profiles?.locations?.name || 'منطقة غير محددة',
-            created_at: created, days: ordered.map(({ id, date, status }) => ({ id, date, status })),
+            created_at: created, days: ordered.map(({ id, date, status, finance }) => ({ id, date, status, ...(finance ? { finance } : {}) })),
             status: states.length === 1 ? states[0] : 'mixed', pendingCount: ordered.filter(row => row.status === 'pending').length };
     }).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '') || a.key.localeCompare(b.key));
 }
@@ -31,6 +32,6 @@ export function requestRangeError(start, end) {
     const valid = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
     if (!valid(start) || !valid(end)) return 'اختر تاريخ البداية والنهاية لعرض الطلبات.';
     if (start > end) return 'تاريخ البداية يجب أن يسبق تاريخ النهاية.';
-    if (Date.parse(end) - Date.parse(start) > 93 * 86400000) return 'اختر فترة لا يتجاوز الفرق بين بدايتها ونهايتها ٩٣ يومًا.';
+    if (Date.parse(end) - Date.parse(start) > 93 * 86400000) return 'اختر فترة لا يتجاوز الفرق بين بدايتها ونهايتها 93 يومًا.';
     return '';
 }

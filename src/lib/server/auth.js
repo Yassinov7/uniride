@@ -21,6 +21,9 @@ export async function authenticate(request, { profileFields = 'id,role' } = {}) 
 
 export function apiError(error) {
     const status = error.status || 500;
+    if (['NOTES_SETUP_REQUIRED','BOOKING_POLICY_SETUP_REQUIRED'].includes(error.code)) return Response.json({ error: error.code === 'NOTES_SETUP_REQUIRED' ? 'يلزم تطبيق ترحيل الملاحظات المنفصلة v13 أولًا.' : 'مسودة سياسة الحجز تحتاج الترحيل v14.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+    if (error.code === 'DAILY_BOOKING_SETUP_REQUIRED') return Response.json({ error: 'يلزم تطبيق ترحيل الحجز اليومي v15 أولًا.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+    if (error.code === 'EXPERIENCE_SETUP_REQUIRED') return Response.json({ error: 'يلزم تطبيق ترحيل تجربة الطالب v12 أولًا.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'BUS_SETUP_REQUIRED') return Response.json({ error: 'معلومات وصور الباصات غير متاحة حاليًا. تواصل مع المشرف لتفعيلها.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'AUTH_SERVICE_UNAVAILABLE') return Response.json({ error: error.message, code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '5' } });
     if (error.code === 'NOTIFICATIONS_SETUP_REQUIRED') return Response.json({ error: 'الإشعارات غير مفعّلة على الخادم بعد. يمكنك متابعة استخدام التطبيق.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });

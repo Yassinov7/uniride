@@ -3,7 +3,7 @@ export function validDate(value) {
 }
 export const availableDate = (value, min, max) => validDate(value) && (!validDate(min) || value >= min) && (!validDate(max) || value <= max);
 export function calendarInput(value) {
-    const text = value.trim().replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))).replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replaceAll('/', '-');
+    const text = value.trim().replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 1776)).replaceAll('/', '-');
     const parts = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     return parts ? `${parts[1]}-${parts[2].padStart(2, '0')}-${parts[3].padStart(2, '0')}` : text;
 }

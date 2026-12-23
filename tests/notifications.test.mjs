@@ -126,3 +126,16 @@ test('expired push does not display its stale schedule', async () => {
     await sw.fire('push', { data: { json: () => ({ recipient_id: id, title: 'قديم', body: 'موعد قديم خاص', expires_at: '2000-01-01T00:00:00Z' }) } });
     assert.doesNotMatch(sw.shown[0].body, /موعد قديم خاص/); assert.equal(sw.shown[0].data.href, '/auth-redirect');
 });
+
+test('push click carries only a same-account read marker and preserves destination query/hash', async () => {
+    const sw = serviceWorker(); await sw.bind({ id, role: 'student' });
+    const notice = '12345678-1234-4234-8234-123456789abc';
+    await sw.fire('push', { data: { json: () => ({ recipient_id: id, notification_id: notice, href: '/student/next?tab=go#details', body: 'رحلة ١٢', title: 'باص ٢' }) } });
+    assert.equal(sw.shown.at(-1).body, 'رحلة 12');
+    await sw.fire('notificationclick', { notification: { close() {}, data: sw.shown.at(-1).data } });
+    const url = new URL(sw.navigated.at(-1), 'https://uniride.test');
+    assert.equal(url.pathname, '/student/next'); assert.equal(url.searchParams.get('notice'), notice); assert.equal(url.searchParams.get('notice_owner'), id); assert.equal(url.searchParams.get('tab'), 'go'); assert.equal(url.hash, '#details');
+    await sw.bind({ id: other, role: 'student' });
+    await sw.fire('notificationclick', { notification: { close() {}, data: sw.shown.at(-1).data } });
+    assert.equal(sw.navigated.at(-1), '/auth-redirect');
+});

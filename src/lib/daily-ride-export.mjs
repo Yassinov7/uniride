@@ -1,9 +1,10 @@
+import { clock12, latinDigits } from './ui-format.mjs';
 const one = value => Array.isArray(value) ? value[0] : value;
 export const rideStudentHeaders = ['الرقم', 'اسم الطالب', 'المنطقة', 'الجامعة'];
 export function rideStudentRows(ride) {
     return (ride.ride_students || []).map((link, index) => {
         const profile = one(link.profiles);
-        return [index + 1, String(profile?.full_name || 'اسم غير متوفر'), String(one(profile?.locations)?.name || 'غير محددة'), String(one(profile?.universities)?.name || 'غير محددة')];
+        return [index + 1, latinDigits(profile?.full_name || 'اسم غير متوفر'), latinDigits(one(profile?.locations)?.name || 'غير محددة'), latinDigits(one(profile?.universities)?.name || 'غير محددة')];
     });
 }
 export function dailyGoSheets(rides, date) {
@@ -12,7 +13,7 @@ export function dailyGoSheets(rides, date) {
     if (!selected.length) return [];
     return [{ name: 'رحلات الذهاب', rows: selected.flatMap((ride, index) => [
         ...(index ? [[], []] : []),
-        [`رحلة ذهاب ${index + 1}`, date, String(ride.time || ''), String(ride.buses?.name || '')],
+        [`رحلة ذهاب ${index + 1}`, date, clock12(ride.time), latinDigits(ride.buses?.name || '')],
         [], [...rideStudentHeaders],
         ...rideStudentRows(ride),
     ]) }];

@@ -1,3 +1,7 @@
+import { attachBookingDetails } from './booking-details.mjs';
+import { dailyBookingRpc } from './daily-booking.mjs';
+import { bookingPolicyRpc } from './booking-policy.mjs';
+import { notesRpc } from './admin-notes.mjs';
 import { operationsRpc } from './operations.mjs';
 import { readBus } from './buses.mjs';
 import { readExperiencePolicy } from './experience-policy.mjs';
@@ -72,11 +76,25 @@ function searchText(params) {
 }
 
 export async function readData(db, user, resource, params) {
+    if(resource==='admin-booking-day-context') {
+        const student=params.get('student'),date=dateValue(params.get('date'),true);
+        if(user.role!=='admin')throw Object.assign(new Error('غير مسموح'),{status:403});
+        if(!/^[0-9a-f-]{36}$/i.test(student||''))throw badRequest('معرف الطالب غير صالح');
+        return {data:await rows(db.from('uniride_daily_bookings_v15').select('request_id,active').eq('student_id',student).eq('service_date',date).limit(1))};
+    }
+    if (resource === 'booking-policy-live') return dailyBookingRpc(db,'uniride_booking_control_v15',{});
+    if (resource === 'booking-cancel-preview') {
+        const request = params.get('request'), scope = params.get('scope');
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request || '') || !['single','following'].includes(scope)) throw badRequest('نطاق الإلغاء غير صالح.');
+        return dailyBookingRpc(db,'uniride_booking_action_v15',{p_action:'cancel-preview',p_payload:{request_id:request,scope}});
+    }
     if (resource === 'bus-details') return readBus(db, user, params.get('id'));
     if (resource === 'experience-policy') return readExperiencePolicy(db);
     const admin = user.role === 'admin';
     if (resource === 'private-requests') return operationsRpc(db, 'private-list', { page: pageValue(params.get('page') || '0') });
     if (resource.startsWith('admin-') && !admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+    if (resource === 'admin-booking-policy-draft') return bookingPolicyRpc(db);
+    if (resource === 'admin-notepad') { const q = params.get('q') || ''; if (q.length > 100) throw badRequest('نص البحث طويل.'); const page = pageValue(params.get('page') || '0'); if (page > 99999) throw badRequest('رقم الصفحة غير صالح.'); return notesRpc(db, 'list', { page, q }); }
     if (resource === 'admin-push-health') {
         const { data, error } = await db.rpc('uniride_push_health_v11');
         if (error) {
@@ -152,7 +170,7 @@ export async function readData(db, user, resource, params) {
         const date = dateValue(params.get('date'), true);
         if (resource === 'admin-return-candidates') {
             const board = await readReturnData(db, user, 'admin-return-board', params);
-            return { data: date === board.clock.date ? board.data.filter(item => !item.assigned) : [] };
+            return { data: date === board.clock.date ? board.data.filter(item => !item.assigned && !item.excluded) : [] };
         }
         const requests = await allRows(() => db.from('ride_requests')
             .select('id,student_id,date,profiles(full_name,gender,universities(name),locations(name,fare)),ride_request_timings(go_time)')
@@ -161,7 +179,7 @@ export async function readData(db, user, resource, params) {
             .select('student_id,ride_id,rides!inner(date,route_type)')
             .eq('rides.date', date).eq('rides.route_type', 'go').order('ride_id').order('student_id'));
         const ids = new Set(assigned.map(r => r.student_id));
-        return { data: requests.filter(r => !ids.has(r.student_id)) };
+        return { data: await attachBookingDetails(db,requests.filter(r => !ids.has(r.student_id))) };
     }
 
     if (resource === 'admin-students') {
@@ -273,7 +291,7 @@ export async function readData(db, user, resource, params) {
         }));
         // Older rows can have NULL group_id; retain each as an independent group.
         for (const item of seed.filter(r => !r.group_id && selected.has(r.id))) result.push(...await rows(db.from('ride_requests').select(select).eq('id', item.id).eq(isAdmin ? 'id' : 'student_id', isAdmin ? item.id : user.id)));
-        return { data: result.filter(r => selected.has(groupKey(r))).sort((a, b) => b.created_at?.localeCompare(a.created_at) || a.id.localeCompare(b.id)), count: allGroups.length, page, pageSize: PAGE_SIZE };
+        return { data: (await attachBookingDetails(db,result.filter(r => selected.has(groupKey(r))))).sort((a, b) => b.created_at?.localeCompare(a.created_at) || a.id.localeCompare(b.id)), count: allGroups.length, page, pageSize: PAGE_SIZE };
     }
     throw Object.assign(new Error('المسار غير موجود'), { status: 404 });
 }

@@ -10,6 +10,9 @@ export function createMutationRunner({ getSession, send, createKey = () => crypt
         let key = pending.get(identity);
         if (!key) { key = createKey(); pending.set(identity, key); }
         const result = await send({ action, payload, key, token: session.access_token });
+        if (action === 'request-create' && (!Array.isArray(result?.data) || result.data.length !== payload.dates.length * (payload.repeat ?? 1) || result.data.some(item => typeof item.id !== 'string') || new Set(result.data.map(item => item.id)).size !== result.data.length)) throw new Error('تعذّر تأكيد أيام الحجز. أعد الطلب نفسه.');
+        if (action === 'request-status' && (!Array.isArray(result?.data) || !result.data.length)) throw new Error('تعذّر تأكيد قرار الحجز. أعد الطلب نفسه.');
+        if (action === 'request-cancel' && (result?.data?.request_id !== payload.request_id || result.data.scope !== payload.scope || !Array.isArray(result.data.days) || !result.data.days.length || String(result.data.refunded) !== String(payload.expected_refund))) throw new Error('تعذّر تأكيد الإلغاء والاسترداد. أعد الطلب نفسه.');
         if (!planningAcknowledged(action, payload, result?.data)) throw new Error("تعذّر تأكيد نتيجة التخطيط. أعد الطلب نفسه.");
         // Keep retry identity when a successful HTTP response lacks the RPC acknowledgement.
         if (action === 'create-return' && (!Array.isArray(result?.data?.ride_ids) || result.data.ride_ids.length !== 1 || typeof result.data.ride_ids[0] !== 'string')) throw new Error('تعذّر تأكيد إنشاء العودة. أعد المحاولة بنفس الطلب.');

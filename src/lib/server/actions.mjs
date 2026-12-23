@@ -1,3 +1,8 @@
+import { dailyBookingRpc } from './daily-booking.mjs';
+import { bookingPolicyRpc } from './booking-policy.mjs';
+import { bookingPolicyError } from '../booking-policy.mjs';
+import { notesRpc } from './admin-notes.mjs';
+import { experienceRpc } from './experience-v12.mjs';
 import { executeOperation, operationActions } from './operations.mjs';
 import { saveBus } from './buses.mjs';
 import { readExperiencePolicy } from './experience-policy.mjs';
@@ -18,6 +23,36 @@ function text(value, max = 200) {
 export async function executeAction(db, user, { action, payload: p, key }, { changePassword } = {}) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
     const admin = user.role === 'admin';
+    if (action === 'booking-policy-activate') {
+        if (!admin) throw Object.assign(new Error('غير مسموح.'), { status: 403 });
+        if (Object.keys(p).some(k => !['enabled','version'].includes(k)) || typeof p.enabled !== 'boolean' || !Number.isSafeInteger(p.version) || p.version < 1) throw badRequest('بيانات تفعيل السياسة غير صالحة.');
+        return dailyBookingRpc(db,'uniride_booking_control_v15',{p_activate:p.enabled,p_version:p.version});
+    }
+    if (action === 'request-cancel') {
+        if (!['student','admin'].includes(user.role) || Object.keys(p).some(k => !['request_id','scope','expected_refund'].includes(k)) || !UUID.test(p.request_id || '') || !['single','following'].includes(p.scope) || !['number','string'].includes(typeof p.expected_refund) || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(String(p.expected_refund)) || !UUID.test(key || '')) throw badRequest('راجع معاينة الإلغاء قبل التأكيد.');
+        return dailyBookingRpc(db,'uniride_booking_action_v15',{p_action:action,p_payload:p,p_key:key});
+    }
+    if (action === 'booking-policy-draft-save') {
+        if (!admin) throw Object.assign(new Error('غير مسموح.'), { status: 403 });
+        if (Object.keys(p).some(k => !['policy','version'].includes(k)) || !Number.isSafeInteger(p.version) || p.version < 1 || bookingPolicyError(p.policy)) throw badRequest(bookingPolicyError(p.policy) || 'إصدار المسودة غير صالح.');
+        return bookingPolicyRpc(db,p.policy,p.version);
+    }
+    if (['admin-note-save','admin-note-archive'].includes(action)) {
+        if (!admin) throw Object.assign(new Error('غير مسموح.'), { status: 403 });
+        const allowed = action === 'admin-note-save' ? ['id','title','body','version'] : ['id','version'];
+        if (Object.keys(p).some(k => !allowed.includes(k)) || !UUID.test(p.id || '') || !Number.isSafeInteger(p.version) || p.version < 0 || p.version > 999999999) throw badRequest('بيانات الملاحظة غير صالحة.');
+        if (action === 'admin-note-save' && (typeof p.title !== 'string' || !p.title.trim() || p.title.trim().length > 120 || typeof p.body !== 'string' || p.body.length > 5000)) throw badRequest('أدخل عنوانًا حتى 120 حرفًا ومحتوى حتى 5000 حرف.');
+        return notesRpc(db, action === 'admin-note-save' ? 'save' : 'archive', action === 'admin-note-save' ? { ...p, title: p.title.trim() } : p);
+    }
+    if (['admin-notes-save','return-exclusion-set'].includes(action)) {
+        if (!admin) throw Object.assign(new Error('غير مسموح.'), { status: 403 });
+        if (action === 'admin-notes-save') {
+            if (Object.keys(p).some(k => !['body','version'].includes(k)) || typeof p.body !== 'string' || p.body.length > 5000 || !Number.isSafeInteger(p.version) || p.version < 0) throw badRequest('بيانات المفكرة غير صالحة.');
+            return experienceRpc(db, 'uniride_admin_notes_v12', { p_body: p.body, p_version: p.version });
+        }
+        if (Object.keys(p).some(k => !['student_id','date','excluded'].includes(k)) || !UUID.test(p.student_id || '') || typeof p.excluded !== 'boolean') throw badRequest('بيانات حالة العودة غير صالحة.');
+        return experienceRpc(db, 'uniride_return_exclusion_v12', { p_student: p.student_id, p_date: dateValue(p.date,true), p_excluded: p.excluded });
+    }
     if (operationActions.has(action)) return executeOperation(db, user, { action, payload: p, key });
     if (action === 'experience-policy-save') {
         if (!admin) throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -41,7 +76,7 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
             if (error) throw error;
             if (ride?.[0]?.route_type === 'return') {
                 await requireReturnSetup(db);
-                if (p.charge || p.refund) throw badRequest('العودة دون خصم أو استرداد مالي.');
+                if (p.charge || p.refund) throw badRequest('العودة تعتمد سياسة الحجز؛ لا تختَر خصمًا أو استردادًا يدويًا هنا.');
             }
         }
         const { data, error } = await db.rpc('uniride_admin_action_v1', { p_action: action, p_payload: p, p_key: key });
@@ -73,11 +108,14 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
     }
     let query;
     if (action === 'request-create') {
-        if (user.role !== 'student' || !UUID.test(p.group_id || '') || !Array.isArray(p.dates) || !p.dates.length || p.dates.length > 7) throw badRequest('طلب الحجز غير صالح');
+        if (Object.keys(p).some(k => !['group_id','dates','repeat','policy_version','experience_version','expected_fare'].includes(k)) || user.role !== 'student' || !UUID.test(p.group_id || '') || !Array.isArray(p.dates) || !p.dates.length || p.dates.length > 7) throw badRequest('طلب الحجز غير صالح');
         const dates = [...new Set(p.dates.map(d => dateValue(d, true)))].sort();
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         if (dates.some(d => d <= today) || Date.parse(dates.at(-1)) - Date.parse(dates[0]) > 6 * 86400000) throw badRequest('اختر أيامًا قادمة ضمن أسبوع واحد');
-        query = db.from('ride_requests').insert(dates.map(date => ({ student_id: user.id, date, group_id: p.group_id }))).select('id');
+        const repeat = p.repeat ?? 1;
+        if (p.expected_fare != null && (typeof p.expected_fare !== 'string' || !/^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(p.expected_fare))) throw badRequest('الأجرة المعروضة غير صالحة. أعد تحميل السياسة.');
+        if (!Number.isInteger(repeat) || repeat < 1 || repeat > 4 || !Number.isSafeInteger(p.policy_version) || p.policy_version < 0 || !Number.isSafeInteger(p.experience_version) || p.experience_version < 1 || !UUID.test(key || '') || dates.length !== p.dates.length) throw badRequest('الحجز أو التكرار غير صالح. حدّث سياسة الحجز.');
+        return dailyBookingRpc(db,'uniride_booking_action_v15',{p_action:action,p_payload:{group_id:p.group_id,dates,repeat,policy_version:p.policy_version,experience_version:p.experience_version,expected_fare:p.expected_fare??null},p_key:key});
     } else if (action === 'timings-save') {
         if (user.role !== 'student' || !Array.isArray(p.timings) || !p.timings.length || p.timings.length > 7) throw badRequest('التوقيتات غير صالحة');
         const time = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -91,8 +129,8 @@ export async function executeAction(db, user, { action, payload: p, key }, { cha
         if (!admin) throw Object.assign(new Error('غير مصرح'), { status: 403 });
         if (!UUID.test(p.group_id || '') || !['approved', 'rejected'].includes(p.status)) throw badRequest('حالة الطلب غير صالحة');
         if (!UUID.test(p.student_id || '')) throw badRequest('تعذّر تحديد صاحب الطلب. حدّث القائمة وحاول مجددًا.');
-        // One conditional UPDATE: only this student's pending days may change.
-        query = db.from('ride_requests').update({ status: p.status }).eq('group_id', p.group_id).eq('student_id', p.student_id).eq('status', 'pending').select('id');
+        if (Object.keys(p).some(k => !['group_id','student_id','status'].includes(k)) || !UUID.test(key || '')) throw badRequest('بيانات القرار غير صالحة.');
+        return dailyBookingRpc(db,'uniride_booking_action_v15',{p_action:action,p_payload:p,p_key:key});
     } else if (action === 'profile-update') {
         const allowed = ['full_name', 'gender', 'phone', 'university_id', 'location_id'];
         if (Object.keys(p).some(k => !allowed.includes(k))) throw badRequest('حقول غير مسموحة');

@@ -1,4 +1,5 @@
 /* Push only: deliberately no fetch handler and no authenticated offline cache. */
+const latinDigits = value => String(value).replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0)-1632)).replace(/[\u06f0-\u06f9]/g, c => String(c.charCodeAt(0)-1776));
 const DB = 'uniride-push-v1';
 function identity(value) {
     return new Promise((resolve, reject) => {
@@ -35,10 +36,10 @@ self.addEventListener('push', event => event.waitUntil((async () => {
     const root = account?.role === 'admin' ? '/admin' : '/student';
     let href = `${root}/notifications`;
     try { const url = new URL(payload.href, self.location.origin); if (matched && url.origin === self.location.origin && (url.pathname === root || url.pathname.startsWith(root + '/'))) href = url.pathname + url.search + url.hash; } catch { /* use inbox */ }
-    await self.registration.showNotification(matched ? String(payload.title || 'UniRide') : 'UniRide', {
-        body: matched ? String(payload.body || 'لديك تحديث جديد.') : 'لديك تحديث. افتح التطبيق للتحقق من حسابك وعرض التفاصيل.',
+    await self.registration.showNotification(matched ? latinDigits(payload.title || 'UniRide') : 'UniRide', {
+        body: matched ? latinDigits(payload.body || 'لديك تحديث جديد.') : 'لديك تحديث. افتح التطبيق للتحقق من حسابك وعرض التفاصيل.',
         icon: '/android-chrome-192x192.png?v=20261220', dir: 'rtl', lang: 'ar',
-        tag: String(payload.tag || 'uniride'), data: { href: matched ? href : '/auth-redirect', recipient_id: matched ? account.id : null },
+        tag: String(payload.tag || 'uniride'), data: { href: matched ? href : '/auth-redirect', recipient_id: matched ? account.id : null, notification_id: matched ? payload.notification_id : null },
     });
 })()));
 self.addEventListener('notificationclick', event => {
@@ -50,7 +51,7 @@ self.addEventListener('notificationclick', event => {
         if (account?.id && account.id === data.recipient_id) {
             const root = account.role === 'admin' ? '/admin' : '/student';
             const url = new URL(data.href || `${root}/notifications`, self.location.origin);
-            if (url.origin === self.location.origin && url.pathname.startsWith(root + '/')) href = url.pathname + url.search + url.hash;
+            if (url.origin === self.location.origin && url.pathname.startsWith(root + '/')) { if (/^[0-9a-f-]{36}$/i.test(data.notification_id || '')) { url.searchParams.set('notice', data.notification_id); url.searchParams.set('notice_owner', account.id); } href = url.pathname + url.search + url.hash; }
         }
         const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         const existing = windows.find(client => new URL(client.url).origin === self.location.origin);

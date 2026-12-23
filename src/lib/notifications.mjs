@@ -1,3 +1,4 @@
+import { latinDigits } from './ui-format.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUUID = value => typeof value === 'string' && UUID.test(value);
 export function safeNotificationHref(value, role) {
@@ -8,7 +9,7 @@ export function safeNotificationHref(value, role) {
 const clean = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500) : '';
 function day(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '') || !Number.isFinite(Date.parse(`${value}T12:00:00Z`))) return '';
-    return new Intl.DateTimeFormat('ar-SY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(`${value}T12:00:00Z`));
+    return new Intl.DateTimeFormat('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(`${value}T12:00:00Z`));
 }
 function time(value) {
     if (!/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value || '')) return '';
@@ -24,7 +25,7 @@ export function formatNotification(event) {
         case 'wallet_debt_reminder': {
             const balance = Number(c.balance);
             const amount = Number.isFinite(balance) && balance < 0 ? Math.abs(balance) : null;
-            const text = amount === null ? '' : amount < 1e-20 ? String(amount) : amount.toLocaleString('ar-SY', { maximumFractionDigits: 20 });
+            const text = amount === null ? '' : amount < 1e-20 ? String(amount) : amount.toLocaleString('ar-SY-u-nu-latn', { maximumFractionDigits: 20 });
             title = 'تذكير بتسديد رصيدك المستحق';
             body = `${text ? `عليك دفع مبلغ ${text} ل.س بحسب رصيدك وقت التذكير. ` : 'يرجى مراجعة المبلغ المستحق في محفظتك. '}اشحن حسابك وسدّد المستحقات قبل نهاية يوم ${day(c.deadline_date) || 'الخميس'}. بعد الدفع، أرسل إثبات الدفع للمشرف لتأكيد الشحن وتحديث الرصيد.`;
             href = '/student/wallet/payment'; break;
@@ -38,6 +39,7 @@ export function formatNotification(event) {
         case 'ride_assigned': title = c.route_type === 'return' ? 'تم تحديد باص عودتك' : 'تم توزيعك على رحلة الذهاب'; body = `تم توزيعك${bus ? ` على باص ${bus}` : ' على رحلة'}. ${schedule} اضغط لعرض تفاصيل الرحلة.`; href = c.route_type === 'return' ? '/student/return' : '/student/next'; break;
         case 'ride_changed': title = 'تم تحديث تفاصيل رحلتك'; body = `${clean(c.old_bus) && c.old_bus !== c.bus ? `الباص السابق: ${clean(c.old_bus)}. ` : ''}${time(c.old_departure) && c.old_departure !== c.departure ? `موعد الانطلاق السابق: ${time(c.old_departure)}. ` : ''}${schedule} راجع التفاصيل الجديدة قبل التوجه.`; href = c.route_type === 'return' ? '/student/return' : '/student/next'; break;
         case 'ride_removed': title = 'تم إلغاء توزيعك على الرحلة'; body = `لم تعد ضمن الرحلة التالية: ${schedule} افتح التطبيق للاطلاع على وضع رحلتك الحالي.`; href = c.route_type === 'return' ? '/student/return' : '/student/next'; break;
+        case 'request_cancelled': title = admin ? 'أُلغي حجز طالب' : 'تم إلغاء حجزك'; body = `${admin && student ? student + ' — ' : ''}أُلغي حجز يوم ${date || 'اليوم المحدد'}. ${Number(c.refunded)>0 ? 'أُعيد إلى المحفظة ' + clean(String(c.refunded)) + ' ل.س من الخصم الفعلي المسموح.' : 'لا يوجد مبلغ مسترد لهذا اليوم، وفق المهلة والخصم الفعلي.'} حجوزات أخرى لا يشملها الطلب لم تتغير.`; href = admin ? '/admin/requests' : '/student/request'; break;
         case 'request_approved': title = 'تمت الموافقة على حجزك'; body = `تمت الموافقة على حجزك للأيام: ${(c.dates || []).map(day).filter(Boolean).join('، ')}. تابع رحلاتك القادمة لمعرفة الباص والموعد عند التوزيع الفعلي. وفي يوم الرحلة يمكنك تأكيد انتهاء دوامك خلال الفترة التي يحددها المشرف.`; href = '/student/next'; break;
         case 'request_rejected': title = 'تم تحديث حالة حجزك'; body = `تعذّر قبول حجزك للأيام: ${(c.dates || []).map(day).filter(Boolean).join('، ')}. راجع طلباتك أو تواصل مع المشرف عند الحاجة.`; href = '/student/request'; break;
         case 'request_new': title = 'طلب حجز جديد'; body = `${student || 'أحد الطلاب'} أرسل طلب حجز للأيام: ${(c.dates || []).map(day).filter(Boolean).join('، ')}. افتح الطلبات لمراجعته.`; href = '/admin/requests'; break;
@@ -45,10 +47,10 @@ export function formatNotification(event) {
         case 'finish_changed': title = 'تحديث وقت انتهاء الدوام المتوقع'; body = `${student || 'أحد الطلاب'} حدد وقت انتهاء دوامه المتوقع${date ? ` يوم ${date}` : ''}${time(c.expected_finish) ? ` الساعة ${time(c.expected_finish)}` : ''}${university ? ` في ${university}` : ''}. هذا وقت للتخطيط وليس تأكيد جاهزية للعودة.`; href = '/admin/rides/returnplanning'; break;
         case 'wallet_changed': {
             const amount = Number(c.amount); title = amount > 0 ? 'تمت إضافة مبلغ إلى محفظتك' : 'تم تسجيل خصم من محفظتك';
-            body = `${Number.isFinite(amount) ? `المبلغ: ${Math.abs(amount).toLocaleString('ar-SY', { maximumFractionDigits: 8 })}. ` : ''}${clean(c.description) ? `البيان: ${clean(c.description)}. ` : ''}افتح الحركات المالية للاطلاع على العملية ورصيدك الحالي.`; href = '/student/wallet/history'; break;
+            body = `${Number.isFinite(amount) ? `المبلغ: ${Math.abs(amount).toLocaleString('ar-SY-u-nu-latn', { maximumFractionDigits: 8 })}. ` : ''}${clean(c.description) ? `البيان: ${clean(c.description)}. ` : ''}افتح الحركات المالية للاطلاع على العملية ورصيدك الحالي.`; href = '/student/wallet/history'; break;
         }
     }
-    return { title, body, href: safeNotificationHref(href, admin ? 'admin' : 'student') };
+    return { title: latinDigits(title), body: latinDigits(body), href: safeNotificationHref(href, admin ? 'admin' : 'student') };
 }
 export function validateSubscription(input) {
     if (!input || !isUUID(input.device_id) || typeof input.endpoint !== 'string' || input.endpoint.length > 2048) return false;

@@ -22,6 +22,7 @@ export default function SessionBoundary() {
         } catch { /* Storage may be restricted; session validation still proceeds. */ }
         const session = createSessionManager({
             getSession: () => supabase.auth.getSession(),
+            renewSession: () => supabase.auth.refreshSession(),
             verify: async (token, signal) => (await fetchApi('/api/session', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal })).user,
             publish: state => {
                 if (!state.user && 'serviceWorker' in navigator) void bindPushAccount(null).catch(() => {});
@@ -41,7 +42,10 @@ export default function SessionBoundary() {
             if (document.visibilityState === 'visible' && Date.now() - lastFocus > 60000) { lastFocus = Date.now(); void session.refresh(); }
         };
         document.addEventListener('visibilitychange', onFocus);
-        return () => { subscription.unsubscribe(); session.dispose(); document.removeEventListener('visibilitychange', onFocus); manager.current = null; };
+        window.addEventListener('focus', onFocus);
+        const onOnline = () => { lastFocus = Date.now(); void session.refresh(); };
+        window.addEventListener('online', onOnline);
+        return () => { subscription.unsubscribe(); session.dispose(); document.removeEventListener('visibilitychange', onFocus); window.removeEventListener('focus', onFocus); window.removeEventListener('online', onOnline); manager.current = null; };
     }, []);
     useEffect(() => { if (revision > 0) void manager.current?.refresh(); }, [revision]);
     return null;

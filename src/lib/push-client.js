@@ -1,8 +1,9 @@
 import { supabase } from './supabase';
 import { fetchApi } from './api-response.mjs';
-export async function notificationApi(action, payload = {}, params = {}) {
+export async function notificationApi(action, payload = {}, params = {}, expectedUserId) {
     const { data } = await supabase.auth.getSession(); const session = data.session;
     if (!session) throw new Error('يرجى تسجيل الدخول.');
+    if (expectedUserId && session.user.id !== expectedUserId) throw new Error('تغيّر الحساب. أعد فتح الإشعارات.');
     const result = await fetchApi(`/api/notifications${action ? '' : `?${new URLSearchParams(params)}`}`, {
         method: action ? 'POST' : 'GET', cache: 'no-store',
         headers: { Authorization: `Bearer ${session.access_token}`, ...(action ? { 'Content-Type': 'application/json' } : {}) },

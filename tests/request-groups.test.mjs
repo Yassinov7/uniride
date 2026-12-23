@@ -40,34 +40,12 @@ test('creation-date range validates real dates and the existing 93-day differenc
     assert.equal(requestRangeError('2026-12-19', '2026-12-19'), '');
 });
 
-function updateDB(records, failure = null) {
-    const calls = [];
-    return { calls, from(table) {
-        assert.equal(table, 'ride_requests');
-        const call = { filters: [] }; calls.push(call);
-        return {
-            update(value) { call.update = value; return this; },
-            eq(field, value) { call.filters.push([field, value]); return this; },
-            select(fields) { assert.equal(fields, 'id'); return this; },
-            then(resolve) {
-                if (failure) return resolve({ error: failure });
-                const matching = records.filter(record => call.filters.every(([field, value]) => record[field] === value));
-                for (const record of matching) Object.assign(record, call.update);
-                resolve({ data: matching.map(record => ({ id: record.id })), error: null });
-            },
-        };
-    } };
-}
-
-for (const status of ['approved', 'rejected']) test(`server ${status} changes only the selected student's pending days`, async () => {
-    const records = [row('pending', 'pending'), row('assigned', 'assigned'), row('approved', 'approved'), row('rejected', 'rejected'), row('other-student', 'pending', { student_id: otherStudent }), row('other-group', 'pending', { group_id: otherStudent })];
-    const db = updateDB(records);
-    const input = { action: 'request-status', payload: { group_id: groupId, student_id: studentId, status } };
-    const result = await executeAction(db, admin, input);
-    assert.deepEqual(JSON.parse(JSON.stringify(result)), { data: [{ id: 'pending' }] }, 'Route can serialize the plain result; no nested Response object');
-    assert.deepEqual(records.map(record => record.status), [status, 'assigned', 'approved', 'rejected', 'pending', 'pending']);
-    assert.deepEqual(db.calls[0].filters, [['group_id', groupId], ['student_id', studentId], ['status', 'pending']]);
-    await assert.rejects(executeAction(db, admin, input), { status: 409 }, 'A stale/repeated decision does not rewrite completed days');
+for (const status of ['approved','rejected']) test(`server ${status} delegates only the selected student/group decision to atomic RPC`, async()=>{
+    const calls=[];const key='00000000-0000-4000-8000-000000000099';
+    const db={rpc:async(name,args)=>{calls.push({name,args});return {data:[{id:'pending'}],error:null};}};
+    const payload={group_id:groupId,student_id:studentId,status};
+    assert.deepEqual(await executeAction(db,admin,{action:'request-status',payload,key}),{data:[{id:'pending'}]});
+    assert.deepEqual(calls,[{name:'uniride_booking_action_v15',args:{p_action:'request-status',p_payload:payload,p_key:key}}]);
 });
 
 test('student and invalid decision payloads never reach the database', async () => {
@@ -82,6 +60,6 @@ test('student and invalid decision payloads never reach the database', async () 
 test('database refusal cannot be mistaken for a saved booking decision', async () => {
     const records = [row('pending', 'pending')];
     const error = new Error('Fictional RLS/database refusal');
-    await assert.rejects(executeAction(updateDB(records, error), admin, { action: 'request-status', payload: { group_id: groupId, student_id: studentId, status: 'approved' } }), /refusal/);
+    await assert.rejects(executeAction({rpc:async()=>({error})}, admin, { action: 'request-status', key:'00000000-0000-4000-8000-000000000099', payload: { group_id: groupId, student_id: studentId, status: 'approved' } }), /refusal/);
     assert.equal(records[0].status, 'pending');
 });

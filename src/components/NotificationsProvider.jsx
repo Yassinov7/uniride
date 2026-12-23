@@ -1,4 +1,5 @@
 'use client';
+import NotificationOpenRead from './NotificationOpenRead';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useUserStore } from '@/store/userStore';
 import { bindPushAccount, notificationApi, pushDevice, pushRegistration } from '@/lib/push-client';
@@ -29,5 +30,5 @@ export default function NotificationsProvider({ children }) {
         })().catch(() => {});
         return () => { disposed = true; clearInterval(timer); document.removeEventListener('visibilitychange', update); };
     }, [id, role, refresh]);
-    return <Context.Provider value={{ summary: summary?.account === id ? summary : null, refresh }}>{children}</Context.Provider>;
+    return <Context.Provider value={{ summary: summary?.account === id ? summary : null, refresh }}><NotificationOpenRead userId={id} refresh={refresh} />{children}</Context.Provider>;
 }
