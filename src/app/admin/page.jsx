@@ -1,2 +1,2 @@
-import DashboardHome from '@/components/DashboardHome';
-export default function AdminHomePage() { return <DashboardHome role="admin" />; }
+import AdminDashboardHome from '@/components/AdminDashboardHome';
+export default function AdminHomePage() { return <AdminDashboardHome />; }
