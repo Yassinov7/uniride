@@ -2,7 +2,7 @@ import { latinDigits } from './ui-format.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUUID = value => typeof value === 'string' && UUID.test(value);
 export function safeNotificationHref(value, role) {
-    const root = role === 'admin' ? '/admin' : '/student';
+    const root = role === 'admin' ? '/admin' : role === 'driver' ? '/driver' : '/student';
     if (typeof value !== 'string' || !value.startsWith('/') || /[\\\u0000-\u0020]/.test(value)) return `${root}/notifications`;
     try { const url = new URL(value, 'https://uniride.invalid'); return url.origin === 'https://uniride.invalid' && (url.pathname === root || url.pathname.startsWith(`${root}/`)) ? `${url.pathname}${url.search}${url.hash}` : `${root}/notifications`; } catch { return `${root}/notifications`; }
 }
@@ -16,12 +16,17 @@ function time(value) {
     const hour = Number(value.slice(0, 2)); return `${hour % 12 || 12}:${value.slice(3, 5)} ${hour < 12 ? 'صباحًا' : 'مساءً'}`;
 }
 export function formatNotification(event) {
-    const c = event.context || {}; const admin = c.audience === 'admin';
+    const c = event.context || {}; const admin = c.audience === 'admin'; const role = admin ? 'admin' : c.audience === 'driver' ? 'driver' : 'student';
     const date = day(c.service_date); const departure = time(c.departure); const eta = time(c.eta);
     const bus = clean(c.bus); const student = clean(c.student); const university = clean(c.university);
     const schedule = [date && `يوم ${date}.`, bus && `الباص: ${bus}.`, departure && `موعد الانطلاق: ${departure}.`, university && `الجامعة: ${university}.`, eta && `الوصول المتوقع إلى جامعتك: ${eta}.`, clean(c.driver) && `السائق: ${clean(c.driver)}.`, clean(c.note) && `ملاحظة: ${clean(c.note)}.`].filter(Boolean).join(' ');
-    let title = 'تحديث من UniRide', body = 'لديك تحديث جديد. افتح التطبيق للاطلاع على التفاصيل.', href = admin ? '/admin/notifications' : '/student/notifications';
+    let title = 'تحديث من UniRide', body = 'لديك تحديث جديد. افتح التطبيق للاطلاع على التفاصيل.', href = `/${role}/notifications`;
     switch (event.kind) {
+        case 'birthday': title = 'كل عام وأنت بخير 🎂'; body = admin ? 'اليوم عيد ميلاد '+(student||'أحد الطلاب')+'. شاركه التهنئة.' : 'عائلة UniRide تتمنى لك عامًا مليئًا بالفرح والنجاح 🌷'; href = admin ? '/admin/users' : '/student'; break;
+        case 'driver_trip': title = 'تحديث رحلات الباص'; body = 'رحلة '+(c.route_type==='go'?'ذهاب':'عودة')+(date?' يوم '+date:'')+(departure?' الساعة '+departure:'')+'. راجع الطلاب والجامعات ومواعيد الوصول.'; href = '/driver/trips'; break;
+        case 'driver_money': title = c.kind==='fine'?'تم تسجيل مخالفة':c.kind==='payout'?'تم توثيق صرف أجورك':'أُضيفت أجرة العودة'; body = 'المبلغ: '+Math.abs(Number(c.amount)).toLocaleString('ar-SY-u-nu-latn')+' ل.س. '+clean(c.note); href = '/driver/transactions'; break;
+        case 'driver_completed': title = c.route_type==='go'?'وصل السائق في رحلة الذهاب':'أكمل السائق رحلة العودة'; body = (bus||'الباص')+' · '+(date||'')+'. راجع وقت التأكيد وصورة الوصول في صفحة الأجور.'; href = '/admin/driver-pay'; break;
+
         case 'wallet_debt_reminder': {
             const balance = Number(c.balance);
             const amount = Number.isFinite(balance) && balance < 0 ? Math.abs(balance) : null;
@@ -50,7 +55,7 @@ export function formatNotification(event) {
             body = `${Number.isFinite(amount) ? `المبلغ: ${Math.abs(amount).toLocaleString('ar-SY-u-nu-latn', { maximumFractionDigits: 8 })}. ` : ''}${clean(c.description) ? `البيان: ${clean(c.description)}. ` : ''}افتح الحركات المالية للاطلاع على العملية ورصيدك الحالي.`; href = '/student/wallet/history'; break;
         }
     }
-    return { title: latinDigits(title), body: latinDigits(body), href: safeNotificationHref(href, admin ? 'admin' : 'student') };
+    return { title: latinDigits(title), body: latinDigits(body), href: safeNotificationHref(href, role) };
 }
 export function validateSubscription(input) {
     if (!input || !isUUID(input.device_id) || typeof input.endpoint !== 'string' || input.endpoint.length > 2048) return false;

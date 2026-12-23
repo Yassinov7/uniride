@@ -30,7 +30,7 @@ export async function POST(request) {
         const raw = await readBody(request);
         const body = JSON.parse(raw);
         if (!body || typeof body !== 'object' || Array.isArray(body)) throw badRequest('الطلب غير صالح');
-        const { db, user } = await authenticate(request);
+        const { db, user } = await authenticate(request, { allowedRoles: ['admin', 'student', 'driver'] });
         const result = await executeAction(db, user, body, {
             changePassword: password => changeOwnPassword({
                 url: process.env.NEXT_PUBLIC_SUPABASE_URL, apiKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,

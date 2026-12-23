@@ -1,5 +1,5 @@
 export function roleHome(role) {
-    return role === 'admin' ? '/admin' : role === 'student' ? '/student' : '/unauthorized';
+    return role === 'admin' ? '/admin' : role === 'student' ? '/student' : role === 'driver' ? '/driver' : '/unauthorized';
 }
 
 export function sessionDestination(role, next = '') {
@@ -68,7 +68,7 @@ export function createSessionManager({ getSession, renewSession, verify, publish
                     profile = await verify(fresh.access_token, controller.signal);
                 }
                 if (profile.id !== session.user.id) throw new Error('Session identity mismatch');
-                if (!['admin', 'student'].includes(profile.role)) throw Object.assign(new Error('Unrecognized role'), { status: 403 });
+                if (!['admin', 'student', 'driver'].includes(profile.role)) throw Object.assign(new Error('Unrecognized role'), { status: 403 });
                 return { profile };
             })(), aborted]);
             if (disposed || version !== generation || !result) return;

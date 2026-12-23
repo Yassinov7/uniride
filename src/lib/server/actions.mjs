@@ -1,3 +1,4 @@
+import { driverRpc, executeDriverAction } from './drivers.mjs';
 import { dailyBookingRpc } from './daily-booking.mjs';
 import { bookingPolicyRpc } from './booking-policy.mjs';
 import { bookingPolicyError } from '../booking-policy.mjs';
@@ -22,7 +23,11 @@ function text(value, max = 200) {
 
 export async function executeAction(db, user, { action, payload: p, key }, { changePassword } = {}) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw badRequest('الطلب غير صالح');
+    if (user.role === 'driver' && action !== 'driver-trip-complete') throw Object.assign(new Error('غير مسموح.'), { status: 403 });
+    if (action === 'profile-extra-save') return driverRpc(db,'uniride_profile_extras_v20',{p_save:true,p_payload:p});
+    if (action === 'birthday-card') return driverRpc(db,'uniride_birthday_card_v20',{});
     const admin = user.role === 'admin';
+    if (['driver-trip-complete','driver-link','driver-wage-set','driver-fine','driver-payout'].includes(action)) return executeDriverAction(db, user, action, p, key);
     if (action === 'booking-policy-activate') {
         if (!admin) throw Object.assign(new Error('غير مسموح.'), { status: 403 });
         if (Object.keys(p).some(k => !['enabled','version'].includes(k)) || typeof p.enabled !== 'boolean' || !Number.isSafeInteger(p.version) || p.version < 1) throw badRequest('بيانات تفعيل السياسة غير صالحة.');

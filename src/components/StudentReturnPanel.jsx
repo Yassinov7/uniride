@@ -31,7 +31,8 @@ function ReturnContent({ compact, userId }) {
         const timer = setInterval(() => { if (!document.hidden && !lock.current) setRevision(value => value + 1); }, 60000);
         const visible = () => { if (!document.hidden && !lock.current) setRevision(value => value + 1); };
         document.addEventListener('visibilitychange', visible);
-        return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+        window.addEventListener('online', visible);
+        return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', visible); };
     }, []);
     useEffect(() => {
         if (!userId) return;

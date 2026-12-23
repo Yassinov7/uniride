@@ -1,0 +1,41 @@
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {PGlite}=await import(process.argv[2]?pathToFileURL(resolve(process.argv[2])).href:'@electric-sql/pglite');
+const db=new PGlite();
+const ids=Array.from({length:5},(_,i)=>`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
+await db.exec(`CREATE ROLE authenticated;CREATE ROLE anon;CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+CREATE TABLE profiles(id uuid PRIMARY KEY,role text);
+CREATE TABLE uniride_service_rides_v20(ride_id uuid PRIMARY KEY);
+CREATE TABLE uniride_operation_keys_v1(operation_key uuid PRIMARY KEY,actor_id uuid,action text,payload jsonb,result jsonb,created_at timestamptz DEFAULT now());
+GRANT USAGE ON SCHEMA public,auth TO authenticated;
+INSERT INTO profiles VALUES('${ids[0]}','admin'),('${ids[1]}','student'),('${ids[2]}','student'),('${ids[3]}','driver'),('${ids[4]}','driver');`);
+const source=readFileSync('supabase/manual/20261220_notifications_v4.sql','utf8');
+await db.exec(source.slice(source.indexOf('CREATE TABLE public.uniride_push_subscriptions'),source.indexOf('CREATE FUNCTION public.uniride_emit_v4')));
+const upgraded=readFileSync('supabase/manual/20261223_driver_service_v20.sql','utf8');
+const start=upgraded.indexOf('CREATE OR REPLACE FUNCTION public.uniride_emit_v4');
+const end=upgraded.indexOf('END; $emit$;',start)+'END; $emit$;'.length;
+await db.exec(upgraded.slice(start,end));
+await db.exec(readFileSync('supabase/manual/20261223_announcement_audience_v21.sql','utf8'));
+const who=id=>db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+const send=async(audience,key=crypto.randomUUID(),extra={})=>(await db.query('select public.uniride_announcement_v21($1,$2) result',[JSON.stringify({title:'Notice',body:'Body',audience,...extra}),key])).rows[0].result;
+await db.exec('SET ROLE authenticated');
+await who(ids[1]);await assert.rejects(()=>send('all'));
+await who(ids[3]);await assert.rejects(()=>send('all'));
+await who(ids[0]);
+for(const [audience,count,roles] of [['students',2,['student']],['drivers',2,['driver']],['all',5,['admin','student','driver']]]){
+ const key=crypto.randomUUID();const result=await send(audience,key);assert.equal(result.recipients,count);assert.equal(result.audience,audience);
+ assert.deepEqual(await send(audience,key),result);
+ await assert.rejects(()=>send(audience==='all'?'students':'all',key));
+ await assert.rejects(()=>send(audience));
+ await db.exec('RESET ROLE');
+ const actual=(await db.query("select p.role,n.context->>'audience' audience from uniride_notifications n join profiles p on p.id=n.recipient_id where scope_key=$1",['announcement:'+key])).rows;
+ assert.equal(actual.length,count);for(const r of actual){assert.ok(roles.includes(r.role));assert.equal(r.audience,r.role);}
+ await db.query("update uniride_operation_keys_v1 set created_at=now()-interval '2 minutes'");await db.exec('SET ROLE authenticated');
+}
+await assert.rejects(()=>send('invalid'));
+await assert.rejects(()=>send('all',crypto.randomUUID(),{recipient_id:ids[1]}));
+console.log('PASS v21: student-only, driver-only and all-role broadcasts; audience context; admin authorization; retry idempotency; changed-key rejection; rate limit; recipient injection refusal');
+await db.close();

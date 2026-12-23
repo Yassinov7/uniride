@@ -1,3 +1,4 @@
+import { driverRpc } from './drivers.mjs';
 import { attachBookingDetails } from './booking-details.mjs';
 import { dailyBookingRpc } from './daily-booking.mjs';
 import { bookingPolicyRpc } from './booking-policy.mjs';
@@ -76,6 +77,23 @@ function searchText(params) {
 }
 
 export async function readData(db, user, resource, params) {
+    if(resource==='admin-driver-photo') {
+        if(user.role!=='admin')throw Object.assign(new Error('غير مسموح'),{status:403});
+        const ride=params.get('ride');
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ride||''))throw badRequest('الرحلة غير صالحة.');
+        const result=await driverRpc(db,'uniride_arrival_photo_v20',{p_ride:ride});
+        const signed=await db.storage.from('driver-arrivals').createSignedUrl(result.data.photo_path,300);
+        if(signed.error||!signed.data?.signedUrl)throw Object.assign(new Error('تعذر فتح صورة الوصول. أعد المحاولة.'),{status:503,expose:true});
+        return {data:{url:signed.data.signedUrl}};
+    }
+    if (resource === 'profile-extra') return driverRpc(db,'uniride_profile_extras_v20',{});
+    if (user.role === 'driver' && !['driver-dashboard','profile-extra'].includes(resource)) throw Object.assign(new Error('غير مسموح'), { status: 403 });
+    if (['driver-dashboard','admin-driver-pay','admin-driver-links'].includes(resource)) {
+        if ((resource === 'driver-dashboard' ? user.role !== 'driver' : user.role !== 'admin')) throw Object.assign(new Error('غير مسموح'), { status: 403 });
+        const result = await driverRpc(db, resource === 'admin-driver-links' ? 'uniride_driver_admin_list_v20' : 'uniride_driver_read_v20', resource === 'admin-driver-links' ? {} : { p_admin: resource === 'admin-driver-pay' });
+        if(resource==='admin-driver-pay') result.data.completions=(result.data.completions||[]).map(({photo_path,...record})=>({...record,has_photo:!!photo_path}));
+        return result;
+    }
     if(resource==='admin-booking-day-context') {
         const student=params.get('student'),date=dateValue(params.get('date'),true);
         if(user.role!=='admin')throw Object.assign(new Error('غير مسموح'),{status:403});

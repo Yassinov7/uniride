@@ -2,7 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { accountVerificationFetch } from './auth-fetch.mjs';
 
-export async function authenticate(request, { profileFields = 'id,role' } = {}) {
+export async function authenticate(request, { profileFields = 'id,role', allowedRoles = ['admin', 'student'] } = {}) {
     const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
     if (!token || token.length > 16000) throw Object.assign(new Error('يرجى تسجيل الدخول'), { status: 401 });
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -15,12 +15,14 @@ export async function authenticate(request, { profileFields = 'id,role' } = {}) 
     if (error || !data.user) throw Object.assign(new Error('انتهت الجلسة، يرجى تسجيل الدخول'), { status: 401 });
     const { data: profile, error: profileError } = await db.from('profiles').select(profileFields).eq('id', data.user.id).single();
     if (profileError && profileError.code !== 'PGRST116') throw profileError;
-    if (profileError || !profile || !['admin', 'student'].includes(profile.role)) throw Object.assign(new Error('غير مصرح'), { status: 403 });
+    if (profileError || !profile || !allowedRoles.includes(profile.role)) throw Object.assign(new Error('غير مصرح'), { status: 403 });
     return { db, user: profile };
 }
 
 export function apiError(error) {
     const status = error.status || 500;
+    if (error.code === 'ANNOUNCEMENT_SETUP_REQUIRED') return Response.json({ error: error.message, code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
+    if (error.code === 'DRIVER_SETUP_REQUIRED') return Response.json({ error: error.message, code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (['NOTES_SETUP_REQUIRED','BOOKING_POLICY_SETUP_REQUIRED'].includes(error.code)) return Response.json({ error: error.code === 'NOTES_SETUP_REQUIRED' ? 'يلزم تطبيق ترحيل الملاحظات المنفصلة v13 أولًا.' : 'مسودة سياسة الحجز تحتاج الترحيل v14.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'DAILY_BOOKING_SETUP_REQUIRED') return Response.json({ error: 'يلزم تطبيق ترحيل الحجز اليومي v15 أولًا.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
     if (error.code === 'EXPERIENCE_SETUP_REQUIRED') return Response.json({ error: 'يلزم تطبيق ترحيل تجربة الطالب v12 أولًا.', code: error.code }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });

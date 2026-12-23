@@ -10,6 +10,8 @@ export function createMutationRunner({ getSession, send, createKey = () => crypt
         let key = pending.get(identity);
         if (!key) { key = createKey(); pending.set(identity, key); }
         const result = await send({ action, payload, key, token: session.access_token });
+        if (action === 'announcement' && (result?.data?.saved !== true || result.data.audience !== (payload.audience ?? 'students') || !Number.isInteger(result.data.recipients) || result.data.recipients < 0)) throw new Error('تعذر تأكيد إرسال التنويه. أعد المحاولة بنفس النص والجمهور.');
+        if (action.startsWith('driver-') && (!result?.data || typeof result.data !== 'object' || Array.isArray(result.data))) throw new Error('تعذر تأكيد العملية. أعد المحاولة بنفس البيانات.');
         if (action === 'request-create' && (!Array.isArray(result?.data) || result.data.length !== payload.dates.length * (payload.repeat ?? 1) || result.data.some(item => typeof item.id !== 'string') || new Set(result.data.map(item => item.id)).size !== result.data.length)) throw new Error('تعذّر تأكيد أيام الحجز. أعد الطلب نفسه.');
         if (action === 'request-status' && (!Array.isArray(result?.data) || !result.data.length)) throw new Error('تعذّر تأكيد قرار الحجز. أعد الطلب نفسه.');
         if (action === 'request-cancel' && (result?.data?.request_id !== payload.request_id || result.data.scope !== payload.scope || !Array.isArray(result.data.days) || !result.data.days.length || String(result.data.refunded) !== String(payload.expected_refund))) throw new Error('تعذّر تأكيد الإلغاء والاسترداد. أعد الطلب نفسه.');

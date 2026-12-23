@@ -76,3 +76,49 @@ See [RETURN_PLANNING_V3_README.md](RETURN_PLANNING_V3_README.md). Run only the n
 ## Notifications v4 (new, after installed planning v3)
 
 See [NOTIFICATIONS_V4_README.md](NOTIFICATIONS_V4_README.md). Run only the new `20261220_notifications_v4.sql`; do not rerun installed migrations. Push additionally requires VAPID secrets, the `push-dispatch` Edge Function and a recurring Cron invocation. None are deployed or applied automatically.
+
+## Driver account linking v18 (after installed driver pay v17)
+
+Run only [20261223_driver_account_link_v18.sql](20261223_driver_account_link_v18.sql).
+It adds admin-only account discovery and bus-link RPCs for manually created Auth
+accounts whose `profiles.role` is already `driver`. It does not recreate or alter
+the v17 wallet tables, wages, or transaction functions.
+
+## Driver reliability v19 (after installed v17 and v18)
+
+Apply [20261223_driver_reliability_v19.sql](20261223_driver_reliability_v19.sql)
+once, then deploy the updated app. Do not rerun v17/v18. This migration adds
+an operation ledger and replaces the application's write entry points with one
+atomic, retry-safe RPC. It revokes client execution of the old write functions.
+It also adds caller-scoped driver/admin reads that do not depend on student ride
+policies, rejects future trip completion, checks the reviewed wage and payout
+balances, and prevents replacing a wallet's driver through account linking.
+Existing links keep their trip history; new links can earn only trips dated on or
+after the link date in Damascus. Completion is the driver's explicit attestation
+after departure time; there is no GPS or independent arrival verification.
+
+Focused API tests: `node --import ./tests/register.mjs --test tests/drivers.test.mjs tests/session.test.mjs`.
+The isolated PostgreSQL exercise is `tests/driver-v19-postgres.mjs`. It requires
+PGlite, and accepts a local PGlite module path as its first command-line argument.
+It builds its own empty database; never run its fixture statements on production.
+
+## Driver service v20
+
+Apply [20261223_driver_service_v20.sql](20261223_driver_service_v20.sql) once
+after v17–v19, then deploy the updated application and redeploy `push-dispatch`
+(it imports the updated notification formatter). Do not rerun earlier migrations.
+See [DRIVER_SERVICE_V20.md](DRIVER_SERVICE_V20.md) for behavior and acceptance checks.
+
+## Announcement audiences v21
+
+Apply [20261223_announcement_audience_v21.sql](20261223_announcement_audience_v21.sql)
+once after v20, then deploy the updated app. The admin announcement composer offers
+All (students, drivers and admins), Students only, and Drivers only. Each recipient's
+notification has the matching role audience so their inbox and existing push worker
+accept it. New requests use a separate admin-only RPC with the existing retry ledger
+and one-minute announcement rate limit. An older request without an audience retains
+student-only scope. No historical notices are changed. This does not require another
+push worker deployment if the v20 worker is already deployed.
+
+Verified with 25 focused unit tests and an isolated PostgreSQL recipient/retry test
+in `tests/announcement-v21-postgres.mjs`. No live notices were sent.

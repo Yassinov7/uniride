@@ -11,6 +11,7 @@ import { mutate } from '@/lib/mutations';
 import { changeProfilePassword } from '@/lib/profile-client';
 import { profileForm, profileError, passwordError } from '@/lib/student-profile.mjs';
 import { useUserStore } from '@/store/userStore';
+import StudentLocationBirthday from '@/components/StudentLocationBirthday';
 import SupervisorCard from '@/components/SupervisorCard';
 
 const input = 'mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50';
@@ -78,6 +79,7 @@ function ProfileContent({ user }) {
             ].map(({ label, key, list }) => <label key={key} className="text-xs text-slate-500">{label}<ModernSelect disabled={options.loading || !!options.error} value={form[key] ?? ''} onChange={event => setForm({ ...form, [key]: event.target.value === '' ? null : key === 'location_id' ? Number(event.target.value) : event.target.value })} className={input}><option value="">غير محدد</option>{form[key] != null && !list.some(item => String(item.id) === String(form[key])) && <option value={form[key]} disabled>الخيار المحفوظ غير متاح</option>}{list.map(item => <option key={item.id} value={item.id}>{latinDigits(item.name)}</option>)}</ModernSelect></label>)}</div><p className="text-xs leading-7 text-slate-500">تعديل الجامعة أو المنطقة لا يغيّر الرحلات والحركات المالية المسجّلة سابقاً.</p></> : <><p className="text-sm leading-7 text-slate-500">استخدم كلمة مرور قوية بين 6 و128 حرفاً. قد يُطلب منك تسجيل الدخول مجدداً لتأكيد التغيير.</p><label className="block text-xs text-slate-500">كلمة المرور الجديدة<input type={showPassword ? 'text' : 'password'} required minLength={6} maxLength={128} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} className={input} /></label><label className="block text-xs text-slate-500">تأكيد كلمة المرور<input type={showPassword ? 'text' : 'password'} required minLength={6} maxLength={128} autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} className={input} /></label><button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)} className="flex min-h-11 items-center gap-2 text-xs text-slate-600">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}{showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}</button></>}
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm leading-7 text-red-700">{error}</p>}
             <div className="flex flex-wrap gap-3"><button type="submit" disabled={mode === 'edit' && (options.loading || !!options.error)} className="min-h-12 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white disabled:opacity-40">{busy ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}</button><button type="button" onClick={close} className="min-h-12 rounded-xl bg-slate-100 px-5 text-sm text-slate-700">إلغاء</button></div></fieldset></form></section>}
+        <StudentLocationBirthday />
         <SupervisorCard />
     </div>;
 }

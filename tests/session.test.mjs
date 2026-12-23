@@ -27,7 +27,7 @@ test('guest restoration does not call profile verification', async () => {
     fixture.manager.dispose();
 });
 
-for (const role of ['admin', 'student']) test(`verified ${role} receives only the server profile`, async () => {
+for (const role of ['admin', 'student', 'driver']) test(`verified ${role} receives only the server profile`, async () => {
     const profile = { id: 'a', role, full_name: 'Fictional user' };
     const fixture = setup({ verify: async (token, signal) => { assert.equal(token, 'token-a'); assert.equal(signal.aborted, false); return profile; } });
     await fixture.manager.refresh();
@@ -47,7 +47,7 @@ for (const [status, expected] of [[401, 'anonymous'], [403, 'forbidden'], [500, 
 });
 
 test('unknown role and mismatched account never become ready', async () => {
-    for (const profile of [{ id: 'a', role: 'driver' }, { id: 'b', role: 'admin' }]) {
+    for (const profile of [{ id: 'a', role: 'unknown' }, { id: 'b', role: 'admin' }]) {
         const fixture = setup({ verify: async () => profile });
         await fixture.manager.refresh();
         assert.ok(!fixture.states.some(state => state.status === 'ready'));

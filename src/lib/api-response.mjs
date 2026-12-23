@@ -5,6 +5,8 @@ export async function readApiResponse(response) {
  try { result = await response.json(); }
  catch { throw Object.assign(new Error(response.status >= 500 ? serverMessage : 'وصل رد غير متوقع من الخدمة. حدّث الصفحة وحاول مجددًا.'), { status: response.status }); }
  if (!response.ok) {
+ if (result?.code === 'ANNOUNCEMENT_SETUP_REQUIRED') throw Object.assign(new Error('يلزم تطبيق ترحيل جمهور التنويهات v21.'), { status: response.status, code: result.code });
+ if (result?.code === 'DRIVER_SETUP_REQUIRED') throw Object.assign(new Error('يلزم تطبيق ترحيل الخدمة v20 بعد ترحيلات السائقين السابقة.'), { status: response.status, code: result.code });
  if (['NOTES_SETUP_REQUIRED','BOOKING_POLICY_SETUP_REQUIRED'].includes(result?.code)) throw Object.assign(new Error(result.code === 'NOTES_SETUP_REQUIRED' ? 'يلزم تطبيق ترحيل الملاحظات المنفصلة v13 أولًا.' : 'مسودة سياسة الحجز تحتاج الترحيل v14.'), { status: response.status, code: result.code });
  if (result?.code === 'DAILY_BOOKING_SETUP_REQUIRED') throw Object.assign(new Error('الحجز اليومي يحتاج إكمال ترحيل v15. تواصل مع المشرف.'), { status: response.status, code: result.code });
  if (result?.code === 'EXPERIENCE_SETUP_REQUIRED') throw Object.assign(new Error('يلزم تطبيق ترحيل تجربة الطالب v12 لاستخدام هذه الميزة.'), { status: response.status, code: result.code });

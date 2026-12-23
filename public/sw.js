@@ -33,7 +33,7 @@ self.addEventListener('push', event => event.waitUntil((async () => {
     if (payload.expires_at && Date.parse(payload.expires_at) <= Date.now()) {
         await self.registration.showNotification('UniRide', { body: 'لديك تحديث سابق. افتح التطبيق للاطلاع على المعلومات الحالية.', icon: '/android-chrome-192x192.png', tag: 'uniride-expired', data: { href: '/auth-redirect' } }); return;
     }
-    const root = account?.role === 'admin' ? '/admin' : '/student';
+    const root = account?.role === 'admin' ? '/admin' : account?.role === 'driver' ? '/driver' : '/student';
     let href = `${root}/notifications`;
     try { const url = new URL(payload.href, self.location.origin); if (matched && url.origin === self.location.origin && (url.pathname === root || url.pathname.startsWith(root + '/'))) href = url.pathname + url.search + url.hash; } catch { /* use inbox */ }
     await self.registration.showNotification(matched ? latinDigits(payload.title || 'UniRide') : 'UniRide', {
@@ -49,7 +49,7 @@ self.addEventListener('notificationclick', event => {
         const data = event.notification.data || {};
         let href = '/auth-redirect';
         if (account?.id && account.id === data.recipient_id) {
-            const root = account.role === 'admin' ? '/admin' : '/student';
+            const root = account.role === 'admin' ? '/admin' : account.role === 'driver' ? '/driver' : '/student';
             const url = new URL(data.href || `${root}/notifications`, self.location.origin);
             if (url.origin === self.location.origin && url.pathname.startsWith(root + '/')) { if (/^[0-9a-f-]{36}$/i.test(data.notification_id || '')) { url.searchParams.set('notice', data.notification_id); url.searchParams.set('notice_owner', account.id); } href = url.pathname + url.search + url.hash; }
         }
