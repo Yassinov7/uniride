@@ -14,8 +14,8 @@ import dayjs from 'dayjs';
 import toast from 'react-hot-toast';
 import 'dayjs/locale/ar';
 import {
-    Download, CalendarDays, Route, ListTree, X, PlusSquare, UserPlus, Plus,
-    Clock10Icon, BusFront, Users, User, Trash2, Repeat, XCircle, MoveRight,
+    ListTree, UserPlus, Plus, ArrowLeft,
+    BusFront, Users, Trash2, XCircle, MoveRight,
     Edit, Save, X as CloseIcon, Pencil
 } from 'lucide-react';
 import { useLoadingStore } from '@/store/loadingStore';
@@ -256,39 +256,46 @@ export default function RidesManagement() {
     };
 
     return (
-        <div className="max-w-5xl mx-auto mb-60 p-4 space-y-6 text-right" dir="rtl">
-            <header className="flex items-center gap-3">
-                <div className="rounded-2xl bg-blue-600 p-3 text-white"><ListTree size={24} /></div>
-                <div><h1 className="text-xl font-bold text-slate-900">إدارة الرحلات</h1><p className="mt-1 text-sm text-slate-500">تابع الرحلات والطلاب حسب اليوم والاتجاه</p></div>
+        <div className="min-h-[calc(100dvh-11rem)] space-y-4 text-right" dir="rtl">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div className="flex min-w-0 items-center gap-2.5"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600"><ListTree aria-hidden="true" size={19} /></span><div><h1 className="text-lg font-bold text-slate-900">إدارة الرحلات</h1><p className="mt-0.5 text-xs leading-5 text-slate-500">تابع الرحلات والطلاب حسب اليوم والاتجاه</p></div></div>
+                <DailyGoExport date={date} />
             </header>
             <ManageRideFilters date={date} routeType={routeType} setDate={setDate} setRouteType={setRouteType} loading={ridesLoading} onRefresh={refreshRides} />
-            <DailyGoExport date={date} />
-            <section aria-label="نتائج الرحلات" aria-busy={ridesLoading} className="space-y-4">
+            <section aria-label="نتائج الرحلات" aria-busy={ridesLoading} className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-semibold text-slate-800">رحلات {routeType === 'go' ? 'الذهاب' : 'العودة'}</h2>
-                    <span role="status" className="text-sm text-slate-500">{ridesLoading ? 'جارٍ تحميل الرحلات…' : ridesError ? 'تعذّر تحميل النتائج' : filteredRides.length + ' رحلة · ' + filteredRides.reduce((sum, ride) => sum + ride.ride_students.length, 0) + ' طالب'}</span>
+                    <h2 className="text-[13px] font-bold text-slate-800">رحلات {routeType === 'go' ? 'الذهاب' : 'العودة'}</h2>
+                    <span role="status" className="text-xs tabular-nums text-slate-500">{ridesLoading ? 'جارٍ تحميل الرحلات…' : ridesError ? 'تعذّر تحميل النتائج' : filteredRides.length + ' رحلة · ' + filteredRides.reduce((sum, ride) => sum + ride.ride_students.length, 0) + ' طالب'}</span>
                 </div>
-                {ridesLoading ? <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">{[0,1,2,3].map(i => <div key={i} className="motion-safe:animate-pulse space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><div className="h-5 w-24 rounded bg-slate-200" /><div className="h-8 w-32 rounded bg-slate-100" /><div className="h-4 w-3/4 rounded bg-slate-100" /></div>)}</div>
+                {ridesLoading ? <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" aria-hidden="true">{[0,1,2,3].map(i => <div key={i} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 motion-safe:animate-pulse"><div className="h-5 w-20 rounded bg-slate-200" /><div className="h-9 w-full rounded bg-slate-100" /><div className="h-4 w-3/4 rounded bg-slate-100" /><div className="h-11 rounded bg-slate-50" /></div>)}</div>
                 : ridesError ? <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center"><AlertCircle className="mx-auto mb-3 text-red-500" size={28} /><h3 className="font-semibold text-slate-900">لم نتمكن من تحميل الرحلات</h3><p className="mt-2 text-sm text-slate-600">{ridesError}</p><button type="button" onClick={refreshRides} className="mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-red-700 shadow-sm"><RefreshCw size={16} />إعادة المحاولة</button></div>
-                : !filteredRides.length ? <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-blue-500 shadow-sm"><BusFront size={26} /></div><h3 className="font-semibold text-slate-900">لا توجد رحلات لهذا اليوم</h3><p className="mt-2 text-sm text-slate-500">جرّب يومًا آخر أو بدّل اتجاه الرحلة من الفلاتر أعلاه.</p></div>
-                : <div className="grid gap-4 sm:grid-cols-2">{filteredRides.map(ride => <article key={ride.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-300 hover:shadow-md">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{routeType === 'go' ? 'ذهاب' : 'عودة'}</span><div className="flex gap-1"><button type="button" onClick={() => startEditingRide(ride)} aria-label="تعديل الرحلة" title="تعديل الرحلة" className="rounded-lg p-3 text-slate-500 hover:bg-blue-50 hover:text-blue-600"><Pencil size={17} /></button><button type="button" onClick={() => handleDeleteRide(ride)} disabled={ride.ride_students.length > 0} aria-label="حذف الرحلة" title={ride.ride_students.length ? 'يمكن حذف الرحلات الفارغة فقط' : 'حذف الرحلة'} className="rounded-lg p-3 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"><Trash2 size={17} /></button></div></div>
-                    <button type="button" onClick={() => setSelectedRide(ride)} className="w-full space-y-4 p-5 text-right focus-visible:outline-2 focus-visible:outline-blue-500"><div className="flex items-center justify-between"><span dir="ltr" className="text-2xl font-bold tabular-nums text-slate-900">{clock12(ride.time)}</span><span className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600"><Users size={16} />{ride.ride_students.length} طالب</span></div><div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs"><span className="text-slate-400">{ride.date}</span><span className="font-semibold text-blue-600">عرض الطلاب والتفاصيل ←</span></div></button><div className="flex items-center gap-2 px-5 pb-4 text-sm text-slate-600"><BusFront size={17} /><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} /></div>
+                : !filteredRides.length ? <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center"><BusFront aria-hidden="true" size={24} className="mx-auto mb-3 text-blue-500" /><h3 className="text-sm font-semibold text-slate-900">لا توجد رحلات لهذا اليوم</h3><p className="mt-1.5 text-xs leading-5 text-slate-500">جرّب يومًا آخر أو بدّل اتجاه الرحلة من الفلاتر أعلاه.</p></div>
+                : <div className="grid grid-cols-1 items-start gap-2 min-[360px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{filteredRides.map(ride => <article key={ride.id} className="min-w-0 rounded-xl border border-slate-200 bg-white transition-colors hover:border-blue-300">
+                    <button type="button" onClick={() => setSelectedRide(ride)} aria-label={`عرض طلاب وتفاصيل رحلة ${clock12(ride.time)}`} className="block w-full rounded-t-xl px-3 pt-3 text-right hover:bg-slate-50">
+                        <div className="flex flex-wrap items-center justify-between gap-1"><span dir="ltr" className="text-base font-bold tabular-nums text-slate-900">{clock12(ride.time)}</span><span className={`rounded-md px-1.5 py-1 text-[10px] font-semibold ${routeType === 'go' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700'}`}>{routeType === 'go' ? 'ذهاب' : 'عودة'}</span></div>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pb-1 text-[11px] tabular-nums text-slate-500"><span className="inline-flex items-center gap-1"><Users aria-hidden="true" size={13} />{ride.ride_students.length} طالب</span><span>{ride.date}</span></div>
+                    </button>
+                    <div className="flex min-w-0 items-center gap-1.5 px-3 pb-1.5 text-xs text-slate-600"><BusFront aria-hidden="true" size={15} className="shrink-0 text-blue-500" /><BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name || 'باص غير محدد'} className="min-w-0 break-words text-xs" /></div>
+                    <div className="flex items-center gap-0.5 border-t border-slate-100 px-1.5 py-0.5">
+                        <button type="button" onClick={() => setSelectedRide(ride)} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg text-[11px] font-semibold text-blue-600 hover:bg-blue-50">التفاصيل<ArrowLeft aria-hidden="true" size={12} className="hidden sm:block" /></button>
+                        <button type="button" onClick={() => startEditingRide(ride)} aria-label={`تعديل رحلة ${clock12(ride.time)}`} title="تعديل الرحلة" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-600"><Pencil aria-hidden="true" size={15} /></button>
+                        <button type="button" onClick={() => handleDeleteRide(ride)} disabled={ride.ride_students.length > 0} aria-label={`حذف رحلة ${clock12(ride.time)}`} title={ride.ride_students.length ? 'يمكن حذف الرحلات الفارغة فقط' : 'حذف الرحلة'} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300"><Trash2 aria-hidden="true" size={15} /></button>
+                    </div>
                 </article>)}</div>}
             </section>
 
             {/* Edit Ride Modal */}
             {editingRide && (
-                <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-50">
-                    <div className="bg-white rounded-xl w-full max-w-md p-6 relative text-right border-2 border-blue-300 shadow-lg">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-3">
+                    <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-right shadow-xl">
                         <button
-                            className="absolute top-3 left-3 text-gray-400 hover:text-red-500 transition"
+                            className="absolute top-1 left-1 flex size-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-50 hover:text-red-500"
                             onClick={() => setEditingRide(null)}
                         >
                             <CloseIcon size={22} />
                         </button>
 
-                        <h2 className="text-xl font-bold text-blue-700 mb-4 flex items-center gap-2">
+                        <h2 className="mb-3 flex min-h-9 items-center gap-2 pl-9 text-sm font-bold text-slate-800">
                             <Edit size={20} /> تعديل الرحلة
                         </h2>
 
@@ -322,13 +329,13 @@ export default function RidesManagement() {
                             <div className="flex justify-end gap-3 pt-4">
                                 <button
                                     onClick={() => setEditingRide(null)}
-                                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100"
+                                    className="min-h-11 px-4 py-2 border border-slate-200 rounded-lg text-xs text-slate-600 hover:bg-slate-50"
                                 >
                                     إلغاء
                                 </button>
                                 <button
                                     onClick={saveEditedRide}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                                    className="min-h-11 px-4 py-2 bg-blue-600 text-white rounded-lg text-xs hover:bg-blue-700 flex items-center gap-2"
                                 >
                                     <Save size={16} /> حفظ
                                 </button>
@@ -351,24 +358,24 @@ export default function RidesManagement() {
             )}
 
             {studentToMove && (
-                <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-                    <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-5 text-right shadow-xl">
-                        <h2 className="text-lg font-bold text-blue-700 flex items-center gap-2">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-3">
+                    <div className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl bg-white p-4 text-right shadow-xl">
+                        <h2 className="flex items-center gap-2 text-sm font-bold leading-6 text-slate-800">
                             <MoveRight size={20} /> اختر الرحلة الجديدة لـ {latinDigits(studentToMove.profiles?.full_name)}
                         </h2>
 
-                        <ul className="space-y-3 max-h-72 overflow-y-auto">
+                        <ul className="max-h-[55dvh] space-y-2 overflow-y-auto">
                             {availableRides.length === 0 ? (
                                 <p className="text-sm text-gray-500">لا توجد رحلات متاحة لهذا التاريخ</p>
                             ) : (
                                 availableRides.map((ride) => (
-                                    <li key={ride.id} className="flex justify-between items-center bg-gray-50 border rounded px-3 py-2">
+                                    <li key={ride.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
                                         <span className="text-sm font-medium text-gray-800">
                                             {clock12(ride.time)} - <BusName busId={ride.bus_id || ride.buses?.id} name={ride.buses?.name} />
                                         </span>
                                         <button
                                             onClick={() => handleTransferStudent(ride.id)}
-                                            className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm font-medium transition"
+                                            className="flex items-center gap-1 bg-green-600 hover:bg-green-700 text-white min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
                                         >
                                             <MoveRight size={14} /> نقل إلى هنا
                                         </button>
@@ -379,7 +386,7 @@ export default function RidesManagement() {
 
                         <button
                             onClick={() => setStudentToMove(null)}
-                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-red-500 transition"
+                            className="flex min-h-11 items-center gap-1 text-xs text-slate-500 hover:text-red-500 transition-colors"
                         >
                             <XCircle size={16} /> إلغاء
                         </button>
@@ -388,35 +395,35 @@ export default function RidesManagement() {
             )}
 
             {showAddModal && (
-                <div className="fixed inset-0 bg-black/40 flex justify-center items-center z-50">
-                    <div className="bg-white rounded-xl p-6 w-full max-w-md space-y-5 text-right shadow-xl">
-                        <h2 className="text-lg font-bold text-blue-700 flex items-center gap-2">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-3">
+                    <div className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl bg-white p-4 text-right shadow-xl">
+                        <h2 className="flex items-center gap-2 text-sm font-bold leading-6 text-slate-800">
                             <UserPlus size={20} /> اختر الطالب لإضافته
                         </h2>
 
-                        <ul className="space-y-3 max-h-72 overflow-y-auto">
+                        <ul className="max-h-[55dvh] space-y-2 overflow-y-auto">
                             {studentsLoading ? <li role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-700">جارٍ تحميل الطلاب المتاحين…</li> : studentsError ? <li role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{studentsError}<button type="button" onClick={fetchAddableStudents} className="mt-2 block underline">إعادة المحاولة</button></li> : availableStudents.length === 0 ? (
                                 <p className="text-sm text-gray-500">لا يوجد طلاب متاحين للإضافة</p>
                             ) : (
                                 availableStudents.map((student) => (
                                     <li
                                         key={student.student_id}
-                                        className="flex justify-between items-center bg-gray-50 border rounded px-3 py-2"
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2"
                                     >
                                         <span className="text-sm font-medium text-gray-800">
                                             {latinDigits(student.profiles?.full_name)}
                                             {selectedRide.route_type === 'return' && <span className={`mt-1 block text-xs ${student.ready ? 'text-emerald-700' : 'text-amber-700'}`}>{student.ready ? 'أكد انتهاء دوامه' : 'لم يؤكد انتهاء دوامه — يمكنك إضافته بعد التواصل معه'}</span>}
                                         </span>
-                                        <div className="flex gap-2">
+                                        <div className="flex flex-wrap gap-2">
                                             <button
                                                 onClick={() => handleAddStudentToRide(student.student_id)}
-                                                className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm font-medium transition"
+                                                className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
                                             >
                                                 <Plus size={14} /> إضافة فقط
                                             </button>
                                             {selectedRide.route_type === 'go' && (<button
                                                 onClick={() => handleAddStudentToRide(student.student_id, true)}
-                                                className="flex items-center gap-1 bg-orange-500 hover:bg-orange-600 text-white px-3 py-1 rounded text-sm font-medium transition"
+                                                className="flex items-center gap-1 bg-orange-500 hover:bg-orange-600 text-white min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
                                             >
                                                 <Plus size={14} /> إضافة مع خصم
                                             </button>)}
@@ -428,7 +435,7 @@ export default function RidesManagement() {
 
                         <button
                             onClick={() => setShowAddModal(false)}
-                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-red-500 transition"
+                            className="flex min-h-11 items-center gap-1 text-xs text-slate-500 hover:text-red-500 transition-colors"
                         >
                             <XCircle size={16} /> إلغاء
                         </button>
