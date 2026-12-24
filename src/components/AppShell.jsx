@@ -32,7 +32,7 @@ export default function AppShell({ role, children }) { return <NotificationsProv
 function Shell({ role, children }) {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
-    const compactHome = role === 'admin' && ['/admin', '/admin/manage'].includes(pathname);
+    const compactHome = role === 'admin' && ['/admin', '/admin/manage', '/admin/requests', '/admin/rides/creatego', '/admin/rides/createreturn', '/admin/users', '/admin/buses', '/admin/drivers'].includes(pathname);
     const logout = useLogout();
     const current = activeNavigation(role, pathname);
     const close = useRef(() => setOpen(false)).current;
